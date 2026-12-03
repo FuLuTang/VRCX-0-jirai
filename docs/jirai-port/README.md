@@ -19,7 +19,7 @@
 
 ## 计划/Rust重写路线/
 
-本目录是一组 Rust 重写计划：README.md 给出开发路径、工作包与决策记录，完善计划.md 是可执行的完善计划（2026-11-18T17:21Z 起停止更新，现行版在 MIMI 施工分支），闭环断言.md 是 5 个功能的 59 条断言（独立复核后定稿），冻结清单.txt 列出已完成功能涉及的 108 个文件（计划）。
+本目录是一组 Rust 重写计划：README.md 给出开发路径、工作包与决策记录，完善计划.md 是可执行的完善计划（2026-11-18T17:21Z 起停止更新，之后的版本在 MIMI 施工分支上，该分支已归档为标签 `archive/MIMI`），闭环断言.md 是 5 个功能的 59 条断言（独立复核后定稿），冻结清单.txt 列出已完成功能涉及的 108 个文件（计划）。
 
 ## 同步记录/
 
@@ -32,4 +32,4 @@
 
 ## 已删除的文档
 
-> 参考/、计划/ 里提到的 `JIRAI_移植说明.md`、`docs/jirai-port/执行任务/`、`后续迁移计划.md`、`评审结论与迭代计划.md` 以及 `docs/jirai-port/reports/` 下的复杂功能报告已于 2026-11-27 删除，原文可用 `git show e6143d256:<路径>` 查看。`总执行规划.md`（自述为历史规划）、`2026-10-13-实机验收与修复队列.md`、`三条功能链路还原记录.md` 于 2026-11-28 合并进 main 时删除，原文可用 `git show ea3142a47:docs/jirai-port/<文件名>` 查看。`reports/` 下带时间戳的过程报告（例如 `reports/2026-11-16T2308Z-merge/`、`reports/2026-11-18T0040Z-pc-vs-github-jirai-audit/`、`reports/2026-11-18T1721Z-storage-env-audit/`、`reports/2026-11-20T1845Z-mimi-revert/`）没有并入本目录，原文在 MIMI 分支的历史里，可用 `git show 855f9e06f:<路径>` 查看。
+> 参考/、计划/ 里提到的 `JIRAI_移植说明.md`、`docs/jirai-port/执行任务/`、`后续迁移计划.md`、`评审结论与迭代计划.md` 以及 `docs/jirai-port/reports/` 下的复杂功能报告已于 2026-11-27 删除，原文可用 `git show e6143d256:<路径>` 查看。`总执行规划.md`（自述为历史规划）、`2026-10-13-实机验收与修复队列.md`、`三条功能链路还原记录.md` 于 2026-11-28 合并进 main 时删除，原文可用 `git show ea3142a47:docs/jirai-port/<文件名>` 查看。`reports/` 下带时间戳的过程报告（例如 `reports/2026-11-16T2308Z-merge/`、`reports/2026-11-18T0040Z-pc-vs-github-jirai-audit/`、`reports/2026-11-18T1721Z-storage-env-audit/`、`reports/2026-11-20T1845Z-mimi-revert/`）没有并入本目录，原文在 MIMI 分支的历史里，可用 `git show archive/MIMI:<路径>`（即 `855f9e06f`）查看；MIMI 分支已于 2026-12-03 删除，历史由这个标签保留。
