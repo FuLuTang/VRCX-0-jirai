@@ -51,12 +51,9 @@ export const useRelationshipRecommendationsStore = create<State>(
                         loading: false
                     });
             } catch (error) {
-                if (
-                    !(
-                        error instanceof DOMException &&
-                        error.name === 'AbortError'
-                    )
-                )
+                if (!(
+                    error instanceof DOMException && error.name === 'AbortError'
+                ))
                     throw error;
             } finally {
                 if (get().controller === controller)

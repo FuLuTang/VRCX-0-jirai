@@ -31,6 +31,7 @@ import { useMutualGraphRevisionStore } from '@/state/mutualGraphRevisionStore';
 
 import { useMutualFriendsGraphFetch } from './useMutualFriendsGraphFetch';
 import { useMutualFriendsRuntime } from './useMutualFriendsRuntime';
+import { useMutualFriendsSharing } from './useMutualFriendsSharing';
 import { useMutualFriendsSnapshot } from './useMutualFriendsSnapshot';
 import { useMutualFriendsViewFilters } from './useMutualFriendsViewFilters';
 
@@ -254,6 +255,7 @@ export function useMutualFriendsPageState() {
             reloadSnapshot: snapshot.reloadSnapshot,
             setDetail: snapshot.setDetail
         });
+    const sharing = useMutualFriendsSharing(currentUserId);
 
     async function setTrackedUser(
         userId: string,
@@ -389,6 +391,7 @@ export function useMutualFriendsPageState() {
         actions: {
             cancelFetch: handleCancelFetch,
             clearFilters,
+            enableSharing: sharing.enableSharing,
             fetchGraph: handleFetchGraph,
             openNode,
             refreshPage: () => setReloadToken((value) => value + 1),
@@ -436,6 +439,10 @@ export function useMutualFriendsPageState() {
         layout: {
             layoutSettings,
             setLayoutSetting
+        },
+        sharing: {
+            isEnabling: sharing.isEnabling,
+            optedOut: sharing.optedOut
         },
         selection: {
             communityIndex: selectedNode

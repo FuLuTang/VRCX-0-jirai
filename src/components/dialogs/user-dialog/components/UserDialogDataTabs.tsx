@@ -8,7 +8,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
-import { InstanceHistoryListPanel } from '@/components/dialogs/previous-instances-table/InstanceHistoryListPanel';
+import { DialogInstanceHistoryList } from '@/components/dialogs/previous-instances-table/DialogInstanceHistoryList';
+import { DIALOG_INSTANCE_HISTORY_LIMIT } from '@/components/dialogs/previous-instances-table/previousInstancesRows';
 import { DialogErrorState } from '@/components/dialogs/previous-instances-table/PreviousInstancesViewParts';
 import { UserActivityPanel } from '@/components/dialogs/UserActivityPanel';
 import { useHasLicensedAvatars } from '@/components/economy/useHasLicensedAvatars';
@@ -40,10 +41,7 @@ import { buildMutualHistoryRows } from '../userDialogMutualHistory';
 import { sortMutualFriendRows } from '../userDialogRows';
 import { EntityList, FavoriteWorldGroups } from '../UserDialogViewParts';
 import type { UserDialogProfileRecord } from '../useUserDialogProfileResource';
-import {
-    USER_DIALOG_INSTANCE_HISTORY_LIMIT,
-    type useUserDialogSupplementalData
-} from '../useUserDialogSupplementalData';
+import type { useUserDialogSupplementalData } from '../useUserDialogSupplementalData';
 import type { useUserDialogTabData } from '../useUserDialogTabData';
 import { UserDialogMutualGraph } from './UserDialogMutualGraph';
 import {
@@ -70,9 +68,8 @@ export function UserDialogMutualTab({
     setSearch,
     mutualSort,
     setMutualSort
-}: RemoteTabProps & {
-    profile: UserDialogProfileRecord;
-} & Pick<
+}: { profile: UserDialogProfileRecord } & RemoteTabProps &
+    Pick<
         UserTabData,
         | 'mutualFriends'
         | 'filteredMutualFriends'
@@ -167,25 +164,19 @@ export function UserDialogMutualTab({
                                 writeUserDialogMutualView(nextView);
                             }}
                         />
-                        <UserDialogSortSelect
-                            value={mutualSort}
-                            options={userDialogMutualFriendSortingOptions}
-                            onValueChange={setMutualSort}
-                            disabled={
-                                remoteStatus.mutual === 'running' ||
-                                view === 'graph'
-                            }
-                        />
+                        {view === 'graph' ? null : (
+                            <UserDialogSortSelect
+                                value={mutualSort}
+                                options={userDialogMutualFriendSortingOptions}
+                                onValueChange={setMutualSort}
+                                disabled={remoteStatus.mutual === 'running'}
+                            />
+                        )}
                     </>
                 }
             />
             {showGraph ? (
-                <UserDialogMutualGraph
-                    userId={profile?.id || ''}
-                    displayName={profile?.displayName || ''}
-                    iconUrl={profile?.iconUrl || ''}
-                    rows={filteredMutualFriends}
-                />
+                <UserDialogMutualGraph rows={filteredMutualFriends} />
             ) : (
                 <EntityList
                     rows={visibleRows}
@@ -409,13 +400,15 @@ export function UserDialogInstanceHistoryTab({
     previousInstancesError,
     previousInstancesStatus,
     profile,
-    onPreviousInstancesChange
+    onPreviousInstancesChange,
+    onBack
 }: {
     previousInstances: SupplementalData['previousInstances'];
     previousInstancesError: SupplementalData['previousInstancesError'];
     previousInstancesStatus: SupplementalData['previousInstancesStatus'];
     profile: UserDialogProfileRecord;
     onPreviousInstancesChange: SupplementalData['setPreviousInstances'];
+    onBack: (() => void) | null;
 }) {
     const { t } = useTranslation();
     const navigate = useNavigate();
@@ -449,12 +442,13 @@ export function UserDialogInstanceHistoryTab({
                         )}
                 </DialogErrorState>
             ) : (
-                <InstanceHistoryListPanel
+                <DialogInstanceHistoryList
                     instances={previousInstances}
                     variant="user"
-                    truncatedLimit={USER_DIALOG_INSTANCE_HISTORY_LIMIT}
+                    truncatedLimit={DIALOG_INSTANCE_HISTORY_LIMIT}
                     onRowsChange={onPreviousInstancesChange}
                     onOpenFullHistory={userId ? openFullHistory : null}
+                    onBack={onBack}
                     className="flex-1"
                 />
             )}

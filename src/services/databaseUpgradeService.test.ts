@@ -11,12 +11,16 @@ const mocks = vi.hoisted(() => ({
     appOpenVrcxAppDataFolder: vi.fn(),
     appGetLegacyVrcxMigrationStatus: vi.fn(),
     appRequestLegacyMigration: vi.fn(),
+    appAppUpdateReleaseGet: vi.fn(),
+    appAppUpdateInstallConfirm: vi.fn(),
+    openExternalLink: vi.fn(),
+    restartApplication: vi.fn(),
+    isUpdateCheckDisabledBuild: vi.fn(),
     configReload: vi.fn(),
     confirmLegacyVrcxProcessState: vi.fn(),
     confirm: vi.fn(),
     t: vi.fn(),
-    showSQLiteErrorDialog: vi.fn(),
-    openExternalLink: vi.fn()
+    showSQLiteErrorDialog: vi.fn()
 }));
 
 vi.mock('@/platform/tauri/bindings', () => ({
@@ -30,12 +34,19 @@ vi.mock('@/platform/tauri/bindings', () => ({
         appDatabaseUpgradeStartFresh: mocks.appDatabaseUpgradeStartFresh,
         appOpenVrcxAppDataFolder: mocks.appOpenVrcxAppDataFolder,
         appGetLegacyVrcxMigrationStatus: mocks.appGetLegacyVrcxMigrationStatus,
-        appRequestLegacyMigration: mocks.appRequestLegacyMigration
+        appRequestLegacyMigration: mocks.appRequestLegacyMigration,
+        appAppUpdateReleaseGet: mocks.appAppUpdateReleaseGet,
+        appAppUpdateInstallConfirm: mocks.appAppUpdateInstallConfirm
     }
 }));
 
 vi.mock('@/services/shellIntegrationService', () => ({
-    openExternalLink: mocks.openExternalLink
+    openExternalLink: mocks.openExternalLink,
+    restartApplication: mocks.restartApplication
+}));
+
+vi.mock('@/shared/buildLabel', () => ({
+    isUpdateCheckDisabledBuild: mocks.isUpdateCheckDisabledBuild
 }));
 
 vi.mock('@/services/legacyVrcxMigrationService', () => ({
@@ -77,7 +88,8 @@ import {
     openDatabaseUpgradeFailureLogFolder,
     retryDatabaseUpgrade,
     startFreshDatabaseAfterUpgradeFailure,
-    skipLegacyDatabaseMigration
+    skipLegacyDatabaseMigration,
+    updateAppForNewerDatabase
 } from './databaseUpgradeService';
 
 function unavailableLegacyStatus() {
@@ -484,7 +496,7 @@ describe('databaseUpgradeService', () => {
         expect(mocks.appDatabaseUpgradeRun).not.toHaveBeenCalled();
         expect(useRuntimeStore.getState().databaseUpgrade).toMatchObject({
             open: true,
-            phase: 'error',
+            phase: 'newer-schema',
             fromVersion: 19,
             toVersion: 18,
             retryable: false,
@@ -505,6 +517,77 @@ describe('databaseUpgradeService', () => {
         expect(mocks.openExternalLink).toHaveBeenCalledWith(
             'https://github.com/FuLuTang/VRCX-0-jirai/issues/new?template=bug_report.yml'
         );
+    });
+
+    it('installs the newest release across channels for a newer database', async () => {
+        vi.stubGlobal('VERSION', '2.33.0-beta.6');
+        mocks.isUpdateCheckDisabledBuild.mockReturnValue(false);
+        mocks.appAppUpdateReleaseGet.mockImplementation(
+            async (channel: string) =>
+                channel === 'stable'
+                    ? { canonicalVersion: '2.35.0', updaterType: 'tauri' }
+                    : {
+                          canonicalVersion: '2.36.0-beta.5',
+                          updaterType: 'tauri'
+                      }
+        );
+        mocks.appAppUpdateInstallConfirm.mockResolvedValue({});
+
+        await expect(updateAppForNewerDatabase()).resolves.toBe('installing');
+
+        expect(mocks.appAppUpdateInstallConfirm).toHaveBeenCalledWith(
+            '2.36.0-beta.5'
+        );
+        expect(mocks.restartApplication).toHaveBeenCalledTimes(1);
+        expect(mocks.openExternalLink).not.toHaveBeenCalled();
+        vi.unstubAllGlobals();
+    });
+
+    it('opens the download page when no newer release can be installed in the app', async () => {
+        vi.stubGlobal('VERSION', '2.36.0-beta.5');
+        mocks.isUpdateCheckDisabledBuild.mockReturnValue(false);
+        mocks.appAppUpdateReleaseGet.mockImplementation(
+            async (channel: string) =>
+                channel === 'stable'
+                    ? { canonicalVersion: '2.35.0', updaterType: 'tauri' }
+                    : {
+                          canonicalVersion: '2.36.0-beta.6',
+                          updaterType: 'manual'
+                      }
+        );
+
+        await expect(updateAppForNewerDatabase()).resolves.toBe(
+            'opened-download-page'
+        );
+
+        expect(mocks.appAppUpdateInstallConfirm).not.toHaveBeenCalled();
+        expect(mocks.openExternalLink).toHaveBeenCalledWith(
+            'https://github.com/FuLuTang/VRCX-0-jirai/releases'
+        );
+        vi.unstubAllGlobals();
+    });
+
+    it('opens the download page when the in-app install fails', async () => {
+        vi.stubGlobal('VERSION', '2.33.0-beta.6');
+        mocks.isUpdateCheckDisabledBuild.mockReturnValue(false);
+        mocks.appAppUpdateReleaseGet.mockResolvedValue({
+            canonicalVersion: '2.36.0-beta.5',
+            updaterType: 'tauri'
+        });
+        mocks.appAppUpdateInstallConfirm.mockRejectedValue(
+            new Error('network down')
+        );
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        await expect(updateAppForNewerDatabase()).resolves.toBe(
+            'opened-download-page'
+        );
+
+        expect(mocks.restartApplication).not.toHaveBeenCalled();
+        expect(mocks.openExternalLink).toHaveBeenCalledWith(
+            'https://github.com/FuLuTang/VRCX-0-jirai/releases'
+        );
+        vi.unstubAllGlobals();
     });
 
     it('archives a failed database and requests a fresh-start restart after confirmation', async () => {

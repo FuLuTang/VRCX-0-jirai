@@ -61,10 +61,15 @@ interface FeedUserHistoryQueryOptions {
     maxEntries?: number;
 }
 
+interface FeedSearchQueryOptions extends FeedLatestQueryOptions {
+    search?: string;
+    dateFrom?: string;
+    dateTo?: string;
+}
+
 interface FeedReadyState {
     normalizedUserId: string;
     maxTableSize: number;
-    searchLimit: number;
 }
 
 const RELATIONSHIP_TIMELINE_PAGE_SIZE = 1000;
@@ -92,10 +97,10 @@ class FeedRepository {
             throw new Error('FeedRepository requires a current user id.');
         }
 
-        const [maxTableSize, searchLimit] = await Promise.all([
-            configRepository.getInt('maxTableSize_v2', 500),
-            configRepository.getInt('searchLimit', 50000)
-        ]);
+        const maxTableSize = await configRepository.getInt(
+            'maxTableSize_v2',
+            500
+        );
 
         if (this.#currentUserId !== normalizedUserId) {
             await userSessionRepository.ensureUserTables(normalizedUserId);
@@ -104,8 +109,7 @@ class FeedRepository {
 
         return {
             normalizedUserId,
-            maxTableSize,
-            searchLimit
+            maxTableSize
         };
     }
 
@@ -123,7 +127,7 @@ class FeedRepository {
         cursor = null,
         favoritesOnly = false
     }: FeedQueryOptions): Promise<FeedRowOutput[]> {
-        const { normalizedUserId, maxTableSize, searchLimit } =
+        const { normalizedUserId, maxTableSize } =
             await this.#ensureReady(userId);
         const normalizedFilters = normalizeFilterList(filters);
         const normalizedFavorites = normalizeUserIdList(favoriteUserIds);
@@ -134,27 +138,28 @@ class FeedRepository {
         const normalizedSearch = search.trim();
 
         if (normalizedSearch || dateFrom || dateTo) {
-            return feedPersistenceRepository.searchFeedDatabase(
-                normalizedSearch,
-                normalizedFilters,
-                normalizedFavorites,
-                maxEntries ?? searchLimit,
+            return feedPersistenceRepository.searchFeedPage({
+                userId: normalizedUserId,
+                search: normalizedSearch,
+                filters: normalizedFilters,
+                vipList: favoritesOnly ? normalizedFavorites : [],
+                scopedUserIds: normalizedScoped,
+                excludedUserIds: normalizedExcludedFavorites,
+                locationHiddenUserIds: normalizeUserIdList(
+                    locationHiddenUserIds
+                ),
+                maxEntries: maxEntries ?? maxTableSize,
                 dateFrom,
                 dateTo,
-                normalizedUserId,
-                normalizedExcludedFavorites,
-                normalizedScoped,
-                favoritesOnly,
-                normalizeUserIdList(locationHiddenUserIds)
-            );
+                cursor
+            });
         }
 
         return feedPersistenceRepository.lookupFeedDatabase(
             normalizedUserId,
             normalizedFilters,
             normalizedFavorites,
-            maxEntries ??
-                (normalizedScoped.length > 0 ? searchLimit : maxTableSize),
+            maxEntries ?? maxTableSize,
             cursor,
             normalizedExcludedFavorites,
             normalizedScoped,
@@ -225,6 +230,38 @@ class FeedRepository {
                 sourceRank: lastRow.sourceRank as number
             };
         }
+    }
+
+    async queryFeedSearch({
+        search = '',
+        dateFrom = '',
+        dateTo = '',
+        maxRows,
+        ...options
+    }: FeedSearchQueryOptions): Promise<FeedReadModelResult<FeedRowOutput>> {
+        const resolvedMaxRows =
+            maxRows ?? (await configRepository.getInt('searchLimit', 50000));
+        const normalizedSearch = search.trim();
+        if (!normalizedSearch && !dateFrom && !dateTo) {
+            return this.queryFeedLatest({
+                ...options,
+                maxRows: resolvedMaxRows
+            });
+        }
+        const { normalizedUserId } = await this.#ensureReady(options.userId);
+        return feedPersistenceRepository.searchFeedDatabase(
+            normalizedSearch,
+            normalizeFilterList(options.filters),
+            normalizeUserIdList(options.favoriteUserIds),
+            resolvedMaxRows,
+            dateFrom,
+            dateTo,
+            normalizedUserId,
+            normalizeUserIdList(options.excludedFavoriteUserIds),
+            normalizeUserIdList(options.scopedUserIds),
+            options.favoritesOnly,
+            normalizeUserIdList(options.locationHiddenUserIds)
+        );
     }
 
     async queryFeedLatest({

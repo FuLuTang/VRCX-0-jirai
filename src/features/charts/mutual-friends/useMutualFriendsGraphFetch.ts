@@ -130,7 +130,9 @@ export function useMutualFriendsGraphFetch({
         if (
             !currentUserId ||
             runtimeState.mutualGraph.status === 'running' ||
-            runtimeState.mutualGraph.status === 'cancelling'
+            runtimeState.mutualGraph.status === 'cancelling' ||
+            runtimeState.auth.currentUserSnapshot
+                ?.hasSharedConnectionsOptOut === true
         ) {
             return;
         }

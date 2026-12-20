@@ -4,12 +4,11 @@ use vrcx_0_contracts::realtime::FriendLogUpsert;
 use vrcx_0_core::derived_keys;
 use vrcx_0_core::friends::FriendRecord;
 
-use crate::realtime::RealtimeFriendOutput;
-
 use vrcx_0_core::json::JsonExt;
 use vrcx_0_core::text::first_owned;
 
 use super::apply::record_string;
+use super::state::ObservedStatus;
 
 #[derive(Clone, Copy, Debug)]
 pub(super) enum FriendRelationshipFeedKind {
@@ -38,20 +37,6 @@ impl FriendRelationshipFeedKind {
                 owner_user_id: String::new(),
             },
         }
-    }
-}
-
-fn patch_field_changed(patch: &Value, previous: &FriendRecord, key: &str) -> bool {
-    let previous_value = record_string(previous, key);
-    match patch.get(key) {
-        None => false,
-        Some(Value::Null) => !previous_value.is_empty(),
-        Some(Value::String(next)) if key == "statusDescription" => {
-            vrcx_0_core::text::comparable_profile_text(next)
-                != vrcx_0_core::text::comparable_profile_text(&previous_value)
-        }
-        Some(Value::String(next)) => *next != previous_value,
-        Some(_) => true,
     }
 }
 
@@ -117,35 +102,56 @@ pub(crate) fn trust_level_feed_entry(
     }
 }
 
-pub(super) fn add_profile_diff_feed_entries(
-    output: &mut RealtimeFriendOutput,
+pub(super) fn observed_status(
+    patch: &Value,
+    reference: Option<&ObservedStatus>,
+) -> Option<ObservedStatus> {
+    let status = patch.get("status").and_then(Value::as_str);
+    let description = patch.get("statusDescription").and_then(Value::as_str);
+    if status.is_none() && description.is_none() {
+        return None;
+    }
+    Some(ObservedStatus {
+        status: status
+            .map(str::to_string)
+            .or_else(|| reference.map(|reference| reference.status.clone()))?,
+        description: description
+            .map(str::to_string)
+            .or_else(|| reference.map(|reference| reference.description.clone()))?,
+    })
+}
+
+pub(super) fn status_feed_entry(
     user_id: &str,
     patch: &Value,
-    previous: &FriendRecord,
-    previous_online: bool,
+    record: &FriendRecord,
+    previous: &ObservedStatus,
+    next: &ObservedStatus,
     created_at: &str,
-) {
-    if !previous_online {
-        return;
+) -> Option<FeedLiveEntry> {
+    let changed = if next.status == previous.status {
+        vrcx_0_core::text::comparable_profile_text(&next.description)
+            != vrcx_0_core::text::comparable_profile_text(&previous.description)
+    } else {
+        previous.status != "offline"
+    };
+    if !changed || !is_status_light(&next.status) {
+        return None;
     }
-    let status_changed = patch_field_changed(patch, previous, "status");
-    let status_description_changed = patch_field_changed(patch, previous, "statusDescription");
-    let next_status = string_or_previous(patch, previous, "status");
-    if (status_changed || status_description_changed)
-        && next_status != "offline"
-        && previous.status != "offline"
-    {
-        output.persistence.feed_entries.push(FeedLiveEntry::Status {
-            created_at: created_at.to_string(),
-            user_id: user_id.to_string(),
-            display_name: display_name(user_id, patch, Some(previous)),
-            status: next_status,
-            status_description: string_or_previous(patch, previous, "statusDescription"),
-            previous_status: previous.status.to_string(),
-            previous_status_description: previous.status_description.to_string(),
-            owner_user_id: String::new(),
-        });
-    }
+    Some(FeedLiveEntry::Status {
+        created_at: created_at.to_string(),
+        user_id: user_id.to_string(),
+        display_name: display_name(user_id, patch, Some(record)),
+        status: next.status.clone(),
+        status_description: next.description.clone(),
+        previous_status: previous.status.clone(),
+        previous_status_description: previous.description.clone(),
+        owner_user_id: String::new(),
+    })
+}
+
+fn is_status_light(status: &str) -> bool {
+    matches!(status.trim(), "join me" | "active" | "ask me" | "busy")
 }
 
 pub(super) fn friend_relationship_feed_entry(
@@ -190,15 +196,6 @@ pub(super) fn meaningful_name(value: &Value, user_id: &str) -> String {
     .unwrap_or_default()
 }
 
-fn string_or_previous(patch: &Value, previous: &FriendRecord, key: &str) -> String {
-    let value = patch.text_field(key);
-    if value.is_empty() {
-        record_string(previous, key)
-    } else {
-        value
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -206,25 +203,36 @@ mod tests {
 
     #[test]
     fn status_phrase_encoding_does_not_create_a_realtime_change() {
-        let previous = FriendRecord {
+        let record = FriendRecord::default();
+        let patch = json!({});
+        let previous = ObservedStatus {
             status: "active".into(),
-            status_description: "AFK might be asleep. Mute".into(),
-            ..FriendRecord::default()
+            description: "AFK might be asleep. Mute".into(),
         };
-        assert!(!patch_field_changed(
-            &json!({"statusDescription": "AFK might be asleep․ Mute"}),
-            &previous,
-            "statusDescription"
-        ));
-        assert!(patch_field_changed(
-            &json!({"statusDescription": "awake"}),
-            &previous,
-            "statusDescription"
-        ));
-        assert!(patch_field_changed(
-            &json!({"status": "busy"}),
-            &previous,
-            "status"
-        ));
+        let next = ObservedStatus {
+            status: "active".into(),
+            description: "AFK might be asleep․ Mute".into(),
+        };
+        let entry = |next: &ObservedStatus| {
+            status_feed_entry(
+                "usr_friend",
+                &patch,
+                &record,
+                &previous,
+                next,
+                "2026-05-15T00:00:01Z",
+            )
+        };
+        assert!(entry(&next).is_none());
+        assert!(entry(&ObservedStatus {
+            status: "active".into(),
+            description: "awake".into(),
+        })
+        .is_some());
+        assert!(entry(&ObservedStatus {
+            status: "busy".into(),
+            description: next.description,
+        })
+        .is_some());
     }
 }
