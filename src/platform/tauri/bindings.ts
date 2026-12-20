@@ -836,8 +836,6 @@ export const commands = {
             undefined,
             options
         ),
-    appTelemetryRecordEvent: (event: TelemetryClientEvent) =>
-        __TAURI_INVOKE<null>('app__telemetry_record_event', { event }),
     appTelemetryRecordEvents: (
         events: TelemetryClientEvent[],
         options?: InvokeOptions
@@ -1135,13 +1133,14 @@ export const commands = {
     appRelationshipRecommendationsSet: (
         accountId: string,
         authScopeGeneration: number,
-        pairs: RelationshipRecommendationPair[]
+        pairs: RelationshipRecommendationPair[],
+        options?: InvokeOptions
     ) =>
-        __TAURI_INVOKE<null>('app__relationship_recommendations_set', {
-            accountId,
-            authScopeGeneration,
-            pairs
-        }),
+        __TAURI_INVOKE<null>(
+            'app__relationship_recommendations_set',
+            { accountId, authScopeGeneration, pairs },
+            options
+        ),
     appNotificationActivityFiltersGet: (options?: InvokeOptions) =>
         __TAURI_INVOKE<NotificationActivityFilterProfiles>(
             'app__notification_activity_filters_get',
@@ -1614,24 +1613,42 @@ export const commands = {
             { cutoffDate },
             options
         ),
-    appStartupOnlineBackfillInsert: (input: StartupOnlineBackfillInput) =>
+    appStartupOnlineBackfillInsert: (
+        input: StartupOnlineBackfillInput,
+        options?: InvokeOptions
+    ) =>
         __TAURI_INVOKE<StartupOnlineBackfillOutput>(
             'app__startup_online_backfill_insert',
-            { input }
+            { input },
+            options
         ),
-    appProfileFeedReconcile: (input: ProfileFeedReconcileInput) =>
+    appProfileFeedReconcile: (
+        input: ProfileFeedReconcileInput,
+        options?: InvokeOptions
+    ) =>
         __TAURI_INVOKE<ProfileFeedReconcileOutput>(
             'app__profile_feed_reconcile',
-            { input }
+            { input },
+            options
         ),
-    appSelfStatusHistoryQuery: (input: SelfStatusHistoryInput) =>
-        __TAURI_INVOKE<FeedRowOutput[]>('app__self_status_history_query', {
-            input
-        }),
-    appSelfBioHistoryQuery: (input: SelfBioHistoryInput) =>
-        __TAURI_INVOKE<FeedRowOutput[]>('app__self_bio_history_query', {
-            input
-        }),
+    appSelfStatusHistoryQuery: (
+        input: SelfStatusHistoryInput,
+        options?: InvokeOptions
+    ) =>
+        __TAURI_INVOKE<FeedRowOutput[]>(
+            'app__self_status_history_query',
+            { input },
+            options
+        ),
+    appSelfBioHistoryQuery: (
+        input: SelfBioHistoryInput,
+        options?: InvokeOptions
+    ) =>
+        __TAURI_INVOKE<FeedRowOutput[]>(
+            'app__self_bio_history_query',
+            { input },
+            options
+        ),
     appFeedLatestQuery: (
         query: FeedLatestQueryInput,
         options?: InvokeOptions
@@ -1875,23 +1892,41 @@ export const commands = {
             { userId },
             options
         ),
-    appMutualGraphHistoryGet: (friendId: string) =>
+    appMutualGraphHistoryGet: (friendId: string, options?: InvokeOptions) =>
         __TAURI_INVOKE<MutualGraphHistoryOutput>(
             'app__mutual_graph_history_get',
-            { friendId }
+            { friendId },
+            options
         ),
-    appMutualGraphExtrasGet: (ownerUserId: string) =>
+    appMutualGraphExtrasGet: (ownerUserId: string, options?: InvokeOptions) =>
         __TAURI_INVOKE<MutualGraphExtrasOutput>(
             'app__mutual_graph_extras_get',
-            { ownerUserId }
+            { ownerUserId },
+            options
         ),
-    appMutualGraphTrackedUserSet: (input: MutualGraphTrackedUserSetInput) =>
-        __TAURI_INVOKE<null>('app__mutual_graph_tracked_user_set', { input }),
-    appMutualGraphManualLinkSet: (input: MutualGraphManualLinkSetInput) =>
-        __TAURI_INVOKE<null>('app__mutual_graph_manual_link_set', { input }),
-    appMutualGraphFetchStatusGet: () =>
+    appMutualGraphTrackedUserSet: (
+        input: MutualGraphTrackedUserSetInput,
+        options?: InvokeOptions
+    ) =>
+        __TAURI_INVOKE<null>(
+            'app__mutual_graph_tracked_user_set',
+            { input },
+            options
+        ),
+    appMutualGraphManualLinkSet: (
+        input: MutualGraphManualLinkSetInput,
+        options?: InvokeOptions
+    ) =>
+        __TAURI_INVOKE<null>(
+            'app__mutual_graph_manual_link_set',
+            { input },
+            options
+        ),
+    appMutualGraphFetchStatusGet: (options?: InvokeOptions) =>
         __TAURI_INVOKE<MutualGraphFetchStatus>(
-            'app__mutual_graph_fetch_status_get'
+            'app__mutual_graph_fetch_status_get',
+            undefined,
+            options
         ),
     appMutualGraphFetchCancel: (
         input: MutualGraphFetchCancelInput,
@@ -2108,40 +2143,55 @@ export const commands = {
             { ownerUserId },
             options
         ),
-    appTrackedNonfriendsList: (expectedOwnerUserId: string) =>
+    appTrackedNonfriendsList: (
+        expectedOwnerUserId: string,
+        options?: InvokeOptions
+    ) =>
         __TAURI_INVOKE<TrackedNonFriendOutput[]>(
             'app__tracked_nonfriends_list',
-            { expectedOwnerUserId }
+            { expectedOwnerUserId },
+            options
         ),
     appTrackedNonfriendsAdd: (
         expectedOwnerUserId: string,
-        input: TrackedNonFriendAddInput
+        input: TrackedNonFriendAddInput,
+        options?: InvokeOptions
     ) =>
-        __TAURI_INVOKE<boolean>('app__tracked_nonfriends_add', {
-            expectedOwnerUserId,
-            input
-        }),
-    appTrackedNonfriendsRemove: (expectedOwnerUserId: string, userId: string) =>
-        __TAURI_INVOKE<boolean>('app__tracked_nonfriends_remove', {
-            expectedOwnerUserId,
-            userId
-        }),
+        __TAURI_INVOKE<boolean>(
+            'app__tracked_nonfriends_add',
+            { expectedOwnerUserId, input },
+            options
+        ),
+    appTrackedNonfriendsRemove: (
+        expectedOwnerUserId: string,
+        userId: string,
+        options?: InvokeOptions
+    ) =>
+        __TAURI_INVOKE<boolean>(
+            'app__tracked_nonfriends_remove',
+            { expectedOwnerUserId, userId },
+            options
+        ),
     appTrackedNonfriendsIsTracked: (
         expectedOwnerUserId: string,
-        userId: string
+        userId: string,
+        options?: InvokeOptions
     ) =>
-        __TAURI_INVOKE<boolean>('app__tracked_nonfriends_is_tracked', {
-            expectedOwnerUserId,
-            userId
-        }),
+        __TAURI_INVOKE<boolean>(
+            'app__tracked_nonfriends_is_tracked',
+            { expectedOwnerUserId, userId },
+            options
+        ),
     appTrackedNonfriendsUpdateName: (
         expectedOwnerUserId: string,
-        input: TrackedNonFriendUpdateNameInput
+        input: TrackedNonFriendUpdateNameInput,
+        options?: InvokeOptions
     ) =>
-        __TAURI_INVOKE<boolean>('app__tracked_nonfriends_update_name', {
-            expectedOwnerUserId,
-            input
-        }),
+        __TAURI_INVOKE<boolean>(
+            'app__tracked_nonfriends_update_name',
+            { expectedOwnerUserId, input },
+            options
+        ),
     appNotificationListQuery: (
         query: NotificationListQueryInput,
         options?: InvokeOptions
@@ -9377,8 +9427,6 @@ export type NotificationListQueryInput = {
     includeUnseen?: boolean;
     cursor?: NotificationListCursor | null;
 };
-
-export type NotificationMarkSeenEffect = 'seen' | 'expired';
 
 export type NotificationMarkSeenBatchInput = {
     items?: NotificationMarkSeenBatchItem[];
