@@ -1044,6 +1044,7 @@ async fn batched_user_lookup_returns_only_successful_profiles_once_per_id() -> R
         let canned = std::sync::Arc::new(VrchatResponse {
             status,
             data: data.into(),
+            retry_after: None,
         });
         runtime
             .runtime()
