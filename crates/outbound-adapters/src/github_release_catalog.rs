@@ -118,7 +118,10 @@ mod tests {
 
     #[test]
     fn catalog_uses_fork_releases() {
-        assert_eq!(GITHUB_RELEASES_URL, "https://api.github.com/repos/FuLuTang/VRCX-0-jirai/releases");
+        assert_eq!(
+            GITHUB_RELEASES_URL,
+            "https://api.github.com/repos/FuLuTang/VRCX-0-jirai/releases"
+        );
     }
 
     #[test]

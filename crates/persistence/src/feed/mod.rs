@@ -5,10 +5,10 @@ pub mod test_support;
 mod types;
 mod write;
 
+pub use jirai_timeline::{relationship_timeline_bounds, relationship_timeline_range};
 pub use query::{
     feed_latest_query, feed_rows_query, feed_rows_query_interruptible, feed_search_query,
 };
-pub use jirai_timeline::{relationship_timeline_bounds, relationship_timeline_range};
 pub use types::{
     FeedCursorInput, FeedFilter, FeedLatestQueryInput, FeedLiveEntryInput, FeedLiveQueryMatcher,
     FeedQueryMode, FeedReadModelOutput, FeedRowOutput, FeedRowsQueryInput, FeedSearchQueryInput,

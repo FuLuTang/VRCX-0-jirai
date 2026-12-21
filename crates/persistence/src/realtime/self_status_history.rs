@@ -59,13 +59,15 @@ pub fn self_status_history(db: &DatabaseService, owner: &OwnerId) -> Result<Vec<
 }
 
 fn self_bio_history_sql(prefix: &str) -> String {
-    format!("SELECT id, created_at, bio, previous_bio FROM (
+    format!(
+        "SELECT id, created_at, bio, previous_bio FROM (
         SELECT id, created_at, value AS bio, previous_value AS previous_bio, 0 AS source
           FROM {prefix}_self_profile_log WHERE field = 'bio'
         UNION ALL
         SELECT id, created_at, bio, previous_bio, 1 AS source
           FROM {prefix}_feed_bio WHERE user_id = @owner
-        ) ORDER BY created_at DESC, source, id DESC")
+        ) ORDER BY created_at DESC, source, id DESC"
+    )
 }
 
 /// Read the authenticated owner's Bio changes from both old and new storage.
@@ -118,8 +120,13 @@ mod tests {
             .map_err(Error::sqlite)?;
         let sql = self_bio_history_sql("usrself");
         let mut stmt = conn.prepare(&sql).map_err(Error::sqlite)?;
-        let rows = stmt.query_map(&[("@owner", &"usr_self" as &dyn rusqlite::ToSql)], |row| row.get::<_, String>(2))
-            .map_err(Error::sqlite)?.collect::<std::result::Result<Vec<_>, _>>().map_err(Error::sqlite)?;
+        let rows = stmt
+            .query_map(&[("@owner", &"usr_self" as &dyn rusqlite::ToSql)], |row| {
+                row.get::<_, String>(2)
+            })
+            .map_err(Error::sqlite)?
+            .collect::<std::result::Result<Vec<_>, _>>()
+            .map_err(Error::sqlite)?;
         assert_eq!(rows, vec!["new", "old"]);
         Ok(())
     }

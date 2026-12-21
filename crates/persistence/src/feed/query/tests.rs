@@ -682,16 +682,30 @@ fn relationship_timeline_range_is_half_open_and_pages_across_sources() -> Result
     let mut cursor = None;
     let mut names = Vec::new();
     loop {
-        let rows = crate::feed::relationship_timeline_range(&db, "usr_self", "2026-01-01T00:00:00.000Z", "2026-01-02T00:00:00.000Z", 1, cursor)?;
+        let rows = crate::feed::relationship_timeline_range(
+            &db,
+            "usr_self",
+            "2026-01-01T00:00:00.000Z",
+            "2026-01-02T00:00:00.000Z",
+            1,
+            cursor,
+        )?;
         let Some(row) = rows.first() else { break };
         names.push(row.user_id.clone().unwrap());
-        cursor = Some(FeedCursorInput { created_at: row.created_at.clone().unwrap(), source_rank: row.source_rank.unwrap(), row_id: row.row_id.unwrap() });
+        cursor = Some(FeedCursorInput {
+            created_at: row.created_at.clone().unwrap(),
+            source_rank: row.source_rank.unwrap(),
+            row_id: row.row_id.unwrap(),
+        });
     }
     assert_eq!(names, vec!["same", "start", "offline"]);
     let bounds = crate::feed::relationship_timeline_bounds(&db, "usr_self")?;
     assert_eq!(bounds[1].as_deref(), Some("2026-01-02T00:00:00.000Z"));
     assert!(bounds[0].is_some());
-    assert_eq!(crate::feed::relationship_timeline_bounds(&db, "usr_other")?, vec![None, None]);
+    assert_eq!(
+        crate::feed::relationship_timeline_bounds(&db, "usr_other")?,
+        vec![None, None]
+    );
     Ok(())
 }
 

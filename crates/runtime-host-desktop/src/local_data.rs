@@ -621,8 +621,16 @@ impl LocalDataRuntime {
         self.store.feed_rows_query(query)
     }
 
-    pub fn relationship_timeline_range(&self, user_id: String, from: String, to: String, limit: i64, cursor: Option<vrcx_0_contracts::feed::FeedCursorInput>) -> Result<Vec<FeedRowOutput>> {
-        self.store.relationship_timeline_range(user_id, from, to, limit, cursor)
+    pub fn relationship_timeline_range(
+        &self,
+        user_id: String,
+        from: String,
+        to: String,
+        limit: i64,
+        cursor: Option<vrcx_0_contracts::feed::FeedCursorInput>,
+    ) -> Result<Vec<FeedRowOutput>> {
+        self.store
+            .relationship_timeline_range(user_id, from, to, limit, cursor)
     }
 
     pub fn relationship_timeline_bounds(&self, user_id: String) -> Result<Vec<Option<String>>> {
