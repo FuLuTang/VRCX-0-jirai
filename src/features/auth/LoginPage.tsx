@@ -2,6 +2,7 @@ import { DatabaseIcon, TriangleAlertIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { JiraiThemePicker } from '@/features/themes/components/JiraiThemePicker';
 import { usePendingLoginAccountStore } from '@/state/pendingLoginAccountStore';
 import { Alert, AlertDescription, AlertTitle } from '@/ui/shadcn/alert';
 import { Button } from '@/ui/shadcn/button';
@@ -160,6 +161,7 @@ export function LoginPage() {
                             }
                         />
                     )}
+                    <JiraiThemePicker />
                     {!showQrLogin && !showSavedAccounts ? (
                         <LoginAccountExplainer />
                     ) : null}

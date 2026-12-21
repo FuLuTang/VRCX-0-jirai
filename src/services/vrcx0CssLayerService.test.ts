@@ -48,6 +48,23 @@ describe('vrcx0CssLayerService', () => {
         });
     });
 
+    it('temporarily hides and then restores installed and preview themes', async () => {
+        const service = await loadCssLayerService();
+        service.setVrcxCssLayers({
+            'installed-theme': '.installed {}',
+            'local-theme-preview': '.preview {}',
+            'user-override': '.override {}'
+        });
+        service.setVrcxCssLayer('jirai-theme', '.jirai {}');
+        expect(renderedLayers()).toEqual(['jirai-theme', 'user-override']);
+        service.setVrcxCssLayer('jirai-theme', '');
+        expect(renderedLayers()).toEqual([
+            'installed-theme',
+            'local-theme-preview',
+            'user-override'
+        ]);
+    });
+
     it('always renders RGB after every theme layer', async () => {
         const service = await loadCssLayerService();
 
