@@ -12,7 +12,7 @@ use crate::app::{now_unix, LOGGER_VERSION};
 use crate::runtime::lock;
 
 const MANIFEST_URL: &str =
-    "https://github.com/Map1en/VRCX-0/releases/latest/download/vrcx-0-logger.json";
+    "https://github.com/FuLuTang/VRCX-0-jirai/releases/latest/download/vrcx-0-logger.json";
 const CHECK_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
 const MAX_JITTER_SECS: u64 = 5 * 60;
 const FETCH_TIMEOUT: Duration = Duration::from_secs(30);
