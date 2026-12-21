@@ -75,7 +75,8 @@ mod tests {
     #[test]
     fn limits_to_pair_and_related_visits() -> rusqlite::Result<()> {
         let db = Connection::open_in_memory()?;
-        db.execute_batch("
+        db.execute_batch(
+            "
             CREATE TABLE gamelog_join_leave (id INTEGER PRIMARY KEY, created_at, type,
                 display_name, user_id, location, time, owner_id);
             CREATE TABLE gamelog_location (id INTEGER PRIMARY KEY, created_at, world_name,
@@ -89,7 +90,8 @@ mod tests {
             INSERT INTO gamelog_location VALUES
                 (6, 0, '', 'room', 1, 7), (7, 0, '', 'unrelated', 1, 7),
                 (8, 0, '', 'room', 1, 8), (9, 0, '', 'feed', 1, 7);
-        ")?;
+        ",
+        )?;
         let mut stmt = db.prepare(PAIR_SQL)?;
         assert!(stmt.readonly());
         let mut ids = stmt
