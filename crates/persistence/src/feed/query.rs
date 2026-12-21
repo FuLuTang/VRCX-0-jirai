@@ -382,52 +382,6 @@ pub fn feed_rows_query(
     query_feed_rows(db, &query, None)
 }
 
-/// Indexed chronological range dedicated to the relationship timeline.
-pub fn relationship_timeline_range(
-    db: &DatabaseService, user_id: &str, from: &str, to: &str,
-    limit: i64, cursor: Option<FeedCursorInput>,
-) -> Result<Vec<FeedRowOutput>, Error> {
-    let prefix = normalize_user_table_prefix(user_id)?;
-    ensure_realtime_tables(db, &prefix)?;
-    let mut params = HashMap::new();
-    params.insert("@from".into(), Value::String(from.into()));
-    params.insert("@to".into(), Value::String(to.into()));
-    params.insert("@limit".into(), Value::from(limit.clamp(1, 10000)));
-    params.insert("@per_table".into(), Value::from(limit.clamp(1, 10000)));
-    if let Some(ref cursor) = cursor {
-        params.insert("@cursor_created_at".into(), Value::String(cursor.created_at.clone()));
-        params.insert("@cursor_row_id".into(), Value::from(cursor.row_id));
-    }
-    let mut selects = Vec::new();
-    for (table, projection, rank, kind) in [
-        ("feed_gps", FEED_GPS_PROJECTION, FEED_GPS_SOURCE_RANK, ""),
-        ("feed_online_offline", FEED_ONLINE_OFFLINE_PROJECTION, FEED_ONLINE_OFFLINE_SOURCE_RANK, "AND type = 'Offline'"),
-    ] {
-        push_feed_select(&mut selects, &prefix, table, projection, FeedSelectOptions {
-            source_rank: rank,
-            where_sql: &format!("julianday(created_at) >= julianday(@from) AND julianday(created_at) < julianday(@to) {kind}"),
-            cursor_source_rank: cursor.as_ref().map(|c| c.source_rank),
-            order_sql: "julianday(created_at) DESC, id DESC",
-            created_at_expression: "julianday(created_at)",
-            cursor_created_at_expression: "julianday(@cursor_created_at)",
-        });
-    }
-    let sql = format!("SELECT {} FROM ({}) ORDER BY created_at_sort DESC, source_rank DESC, id DESC LIMIT @limit", feed_base_columns(), selects.join(" UNION ALL "));
-    Ok(db.execute(&sql, &params)?.iter().map(|row| feed_row_from_unified_row(row)).collect())
-}
-
-pub fn relationship_timeline_bounds(db: &DatabaseService, user_id: &str) -> Result<Vec<Option<String>>, Error> {
-    let prefix = normalize_user_table_prefix(user_id)?;
-    ensure_realtime_tables(db, &prefix)?;
-    let mut result = Vec::new();
-    for direction in ["ASC", "DESC"] {
-        let sql = format!("SELECT created_at FROM (SELECT * FROM (SELECT created_at FROM {prefix}_feed_gps WHERE julianday(created_at) IS NOT NULL ORDER BY julianday(created_at) {direction} LIMIT 1) UNION ALL SELECT * FROM (SELECT created_at FROM {prefix}_feed_online_offline WHERE type = 'Offline' AND julianday(created_at) IS NOT NULL ORDER BY julianday(created_at) {direction} LIMIT 1)) ORDER BY julianday(created_at) {direction} LIMIT 1");
-        let rows = db.execute(&sql, &HashMap::new())?;
-        result.push(rows.first().and_then(|row| row_opt_string(row, 0)));
-    }
-    Ok(result)
-}
-
 pub fn feed_rows_query_interruptible<F>(
     db: &DatabaseService,
     query: FeedRowsQueryInput,
@@ -595,28 +549,28 @@ fn live_entries_within_page(
         .collect()
 }
 
-const FEED_GPS_SOURCE_RANK: i64 = 60;
-const FEED_ONLINE_OFFLINE_SOURCE_RANK: i64 = 50;
+pub(super) const FEED_GPS_SOURCE_RANK: i64 = 60;
+pub(super) const FEED_ONLINE_OFFLINE_SOURCE_RANK: i64 = 50;
 const FEED_STATUS_SOURCE_RANK: i64 = 40;
 const FEED_AVATAR_SOURCE_RANK: i64 = 30;
 const FEED_BIO_SOURCE_RANK: i64 = 20;
 
-const FEED_GPS_PROJECTION: &str = "id, 60 AS source_rank, created_at, user_id, display_name, 'GPS' AS type, location, world_name, previous_location, time, group_name, NULL AS status, NULL AS status_description, NULL AS previous_status, NULL AS previous_status_description, NULL AS bio, NULL AS previous_bio, NULL AS owner_id, NULL AS avatar_name, NULL AS current_avatar_image_url, NULL AS current_avatar_thumbnail_image_url, NULL AS previous_current_avatar_image_url, NULL AS previous_current_avatar_thumbnail_image_url";
+pub(super) const FEED_GPS_PROJECTION: &str = "id, 60 AS source_rank, created_at, user_id, display_name, 'GPS' AS type, location, world_name, previous_location, time, group_name, NULL AS status, NULL AS status_description, NULL AS previous_status, NULL AS previous_status_description, NULL AS bio, NULL AS previous_bio, NULL AS owner_id, NULL AS avatar_name, NULL AS current_avatar_image_url, NULL AS current_avatar_thumbnail_image_url, NULL AS previous_current_avatar_image_url, NULL AS previous_current_avatar_thumbnail_image_url";
 const FEED_STATUS_PROJECTION: &str = "id, 40 AS source_rank, created_at, user_id, display_name, 'Status' AS type, NULL AS location, NULL AS world_name, NULL AS previous_location, NULL AS time, NULL AS group_name, status, status_description, previous_status, previous_status_description, NULL AS bio, NULL AS previous_bio, NULL AS owner_id, NULL AS avatar_name, NULL AS current_avatar_image_url, NULL AS current_avatar_thumbnail_image_url, NULL AS previous_current_avatar_image_url, NULL AS previous_current_avatar_thumbnail_image_url";
 const FEED_BIO_PROJECTION: &str = "id, 20 AS source_rank, created_at, user_id, display_name, 'Bio' AS type, NULL AS location, NULL AS world_name, NULL AS previous_location, NULL AS time, NULL AS group_name, NULL AS status, NULL AS status_description, NULL AS previous_status, NULL AS previous_status_description, bio, previous_bio, NULL AS owner_id, NULL AS avatar_name, NULL AS current_avatar_image_url, NULL AS current_avatar_thumbnail_image_url, NULL AS previous_current_avatar_image_url, NULL AS previous_current_avatar_thumbnail_image_url";
 const FEED_AVATAR_PROJECTION: &str = "id, 30 AS source_rank, created_at, user_id, display_name, 'Avatar' AS type, NULL AS location, NULL AS world_name, NULL AS previous_location, NULL AS time, NULL AS group_name, NULL AS status, NULL AS status_description, NULL AS previous_status, NULL AS previous_status_description, NULL AS bio, NULL AS previous_bio, owner_id, avatar_name, current_avatar_image_url, current_avatar_thumbnail_image_url, previous_current_avatar_image_url, previous_current_avatar_thumbnail_image_url";
-const FEED_ONLINE_OFFLINE_PROJECTION: &str = "id, 50 AS source_rank, created_at, user_id, display_name, type, location, world_name, NULL AS previous_location, time, group_name, NULL AS status, NULL AS status_description, NULL AS previous_status, NULL AS previous_status_description, NULL AS bio, NULL AS previous_bio, NULL AS owner_id, NULL AS avatar_name, NULL AS current_avatar_image_url, NULL AS current_avatar_thumbnail_image_url, NULL AS previous_current_avatar_image_url, NULL AS previous_current_avatar_thumbnail_image_url";
+pub(super) const FEED_ONLINE_OFFLINE_PROJECTION: &str = "id, 50 AS source_rank, created_at, user_id, display_name, type, location, world_name, NULL AS previous_location, time, group_name, NULL AS status, NULL AS status_description, NULL AS previous_status, NULL AS previous_status_description, NULL AS bio, NULL AS previous_bio, NULL AS owner_id, NULL AS avatar_name, NULL AS current_avatar_image_url, NULL AS current_avatar_thumbnail_image_url, NULL AS previous_current_avatar_image_url, NULL AS previous_current_avatar_thumbnail_image_url";
 
-struct FeedSelectOptions<'a> {
-    source_rank: i64,
-    where_sql: &'a str,
-    cursor_source_rank: Option<i64>,
-    order_sql: &'a str,
-    created_at_expression: &'a str,
-    cursor_created_at_expression: &'a str,
+pub(super) struct FeedSelectOptions<'a> {
+    pub(super) source_rank: i64,
+    pub(super) where_sql: &'a str,
+    pub(super) cursor_source_rank: Option<i64>,
+    pub(super) order_sql: &'a str,
+    pub(super) created_at_expression: &'a str,
+    pub(super) cursor_created_at_expression: &'a str,
 }
 
-fn push_feed_select(
+pub(super) fn push_feed_select(
     selects: &mut Vec<String>,
     user_prefix: &str,
     table_suffix: &str,
@@ -677,7 +631,7 @@ fn value_opt_i64(value: Option<&Value>) -> Option<i64> {
     }
 }
 
-fn row_opt_string(row: &[Value], index: usize) -> Option<String> {
+pub(super) fn row_opt_string(row: &[Value], index: usize) -> Option<String> {
     value_opt_string(row.get(index))
 }
 
@@ -685,7 +639,7 @@ fn row_opt_i64(row: &[Value], index: usize) -> Option<i64> {
     value_opt_i64(row.get(index))
 }
 
-fn feed_row_from_unified_row(row: &[Value]) -> FeedRowOutput {
+pub(super) fn feed_row_from_unified_row(row: &[Value]) -> FeedRowOutput {
     FeedRowOutput {
         row_id: row_opt_i64(row, 0),
         source_rank: row_opt_i64(row, 1),
@@ -756,7 +710,7 @@ fn feed_filter_flags(filters: &[FeedFilter], include_profile: bool) -> FeedFilte
     flags
 }
 
-fn feed_base_columns() -> &'static str {
+pub(super) fn feed_base_columns() -> &'static str {
     "id, source_rank, created_at, user_id, display_name, type, location, world_name, previous_location, time, group_name, status, status_description, previous_status, previous_status_description, bio, previous_bio, owner_id, avatar_name, current_avatar_image_url, current_avatar_thumbnail_image_url, previous_current_avatar_image_url, previous_current_avatar_thumbnail_image_url"
 }
 

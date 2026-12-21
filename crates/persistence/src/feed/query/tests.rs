@@ -677,21 +677,21 @@ fn relationship_timeline_range_is_half_open_and_pages_across_sources() -> Result
     let dir = TestDir::new("timeline-range");
     let db = DatabaseService::new(&dir.path.join("test.sqlite3"))?;
     crate::realtime::ensure_realtime_tables(&db, "usrself")?;
-    db.execute_non_query("INSERT INTO usrself_feed_gps (created_at, user_id) VALUES ('2026-01-01T00:00:00Z', 'start'), ('2026-01-02T00:00:00Z', 'end'), ('2026-01-01T01:00:00+01:00', 'same')", &Default::default())?;
-    db.execute_non_query("INSERT INTO usrself_feed_online_offline (created_at, user_id, type) VALUES ('2026-01-01T00:00:00Z', 'offline', 'Offline'), ('2026-01-01T00:30:00Z', 'online', 'Online')", &Default::default())?;
+    db.execute_non_query("INSERT INTO usrself_feed_gps (created_at, user_id) VALUES ('2026-01-01T00:00:00.000Z', 'start'), ('2026-01-02T00:00:00.000Z', 'end'), ('2026-01-01T00:00:00.000Z', 'same')", &Default::default())?;
+    db.execute_non_query("INSERT INTO usrself_feed_online_offline (created_at, user_id, type) VALUES ('2026-01-01T00:00:00.000Z', 'offline', 'Offline'), ('2026-01-01T00:30:00.000Z', 'online', 'Online')", &Default::default())?;
     let mut cursor = None;
     let mut names = Vec::new();
     loop {
-        let rows = super::relationship_timeline_range(&db, "usr_self", "2026-01-01T00:00:00Z", "2026-01-02T00:00:00Z", 1, cursor)?;
+        let rows = crate::feed::relationship_timeline_range(&db, "usr_self", "2026-01-01T00:00:00.000Z", "2026-01-02T00:00:00.000Z", 1, cursor)?;
         let Some(row) = rows.first() else { break };
         names.push(row.user_id.clone().unwrap());
         cursor = Some(FeedCursorInput { created_at: row.created_at.clone().unwrap(), source_rank: row.source_rank.unwrap(), row_id: row.row_id.unwrap() });
     }
     assert_eq!(names, vec!["same", "start", "offline"]);
-    let bounds = super::relationship_timeline_bounds(&db, "usr_self")?;
-    assert_eq!(bounds[1].as_deref(), Some("2026-01-02T00:00:00Z"));
+    let bounds = crate::feed::relationship_timeline_bounds(&db, "usr_self")?;
+    assert_eq!(bounds[1].as_deref(), Some("2026-01-02T00:00:00.000Z"));
     assert!(bounds[0].is_some());
-    assert_eq!(super::relationship_timeline_bounds(&db, "usr_other")?, vec![None, None]);
+    assert_eq!(crate::feed::relationship_timeline_bounds(&db, "usr_other")?, vec![None, None]);
     Ok(())
 }
 
