@@ -11,6 +11,7 @@ import {
     type ProfileFetchProgress
 } from './enhancedProfileFetchExecutor';
 import { fetchRawProfile } from './enhancedProfileFetchRequest';
+import { createJiraiEnhancedFetchScheduler } from './jiraiEnhancedFetchScheduler';
 
 export type EnhancedInfoFetchSource = 'startup' | 'periodic' | 'manual';
 export type EnhancedInfoFetchSnapshot = ProfileFetchProgress & {
@@ -77,6 +78,9 @@ const emptySnapshot = (): EnhancedInfoFetchSnapshot => ({
 });
 let snapshot = emptySnapshot();
 let snapshotScope = '';
+const snapshots = new Map<string, EnhancedInfoFetchSnapshot>();
+let scheduler: ReturnType<typeof createJiraiEnhancedFetchScheduler> | null =
+    null;
 const listeners = new Set<(snapshot: EnhancedInfoFetchSnapshot) => void>();
 let active: {
     controller: AbortController;
@@ -153,6 +157,17 @@ function currentScope(): string {
         session?.authScopeGeneration,
         session?.endpoint
     ]);
+}
+function accountScope(): string {
+    const state = useRuntimeStore.getState();
+    return JSON.stringify([
+        state.authenticatedSession.session?.endpoint,
+        state.auth.currentUserId
+    ]);
+}
+export function enhancedInfoFetchSettingChanged(enabled: boolean): void {
+    scheduler?.settingsChanged(enabled);
+    if (!enabled) cancelEnhancedInfoFetch();
 }
 export function cancelEnhancedInfoFetch(): void {
     active?.controller.abort();
@@ -334,38 +349,35 @@ export function runEnhancedInfoFetch(
 /** Called by main, not a dialog. Automatic sweeps follow completed native
  * friend baseline revisions; no timer assumes an hourly refresh finished. */
 export function initializeEnhancedInfoFetch(): () => void {
-    let disposed = false;
+    let accountKey = accountScope();
+    snapshotScope = currentScope();
+    scheduler = createJiraiEnhancedFetchScheduler({
+        scope: currentScope,
+        account: () => useRuntimeStore.getState().auth.currentUserId,
+        enabled: () =>
+            configRepository.getBool('enhancedInfoFetchEnabled', true),
+        run: runEnhancedInfoFetch,
+        isRunning: () => Boolean(active && !active.controller.signal.aborted)
+    });
+    const localScheduler = scheduler;
     const unsubscribeBaseline = subscribeAuthenticatedRuntimeEnhancedBaseline(
         (accountId, source) => {
-            if (source === 'reconnect') return;
-            const baselineScope = currentScope();
-            // Deliberately lazy: bootstrap owns configuration initialization. A
-            // read failure is contained here and must never reject app bootstrap.
-            void configRepository
-                .getBool('enhancedInfoFetchEnabled', true)
-                .then((enabled) => {
-                    if (
-                        !disposed &&
-                        enabled &&
-                        currentScope() === baselineScope &&
-                        useRuntimeStore.getState().auth.currentUserId ===
-                            accountId
-                    )
-                        return runEnhancedInfoFetch(source);
-                })
-                .catch((error: unknown) =>
-                    console.warn(
-                        'Enhanced fetch automatic trigger failed:',
-                        error
-                    )
-                );
+            localScheduler.baseline(accountId, source);
         }
     );
     const unsubscribeRuntime = useRuntimeStore.subscribe(() => {
         if (snapshotScope !== currentScope()) {
             cancelEnhancedInfoFetch();
+            snapshots.set(accountKey, {
+                ...snapshot,
+                running: false,
+                currentTarget: null
+            });
+            active = null;
+            localScheduler.reset();
             snapshotScope = currentScope();
-            snapshot = {
+            accountKey = accountScope();
+            snapshot = snapshots.get(accountKey) ?? {
                 ...emptySnapshot(),
                 accountId: useRuntimeStore.getState().auth.currentUserId,
                 phase: 'cancelled',
@@ -390,7 +402,8 @@ export function initializeEnhancedInfoFetch(): () => void {
     const unsubscribeTracked =
         useTrackedNonfriendsStore.subscribe(updateCounts);
     return () => {
-        disposed = true;
+        localScheduler.dispose();
+        if (scheduler === localScheduler) scheduler = null;
         unsubscribeBaseline();
         unsubscribeRuntime();
         unsubscribeFriends();

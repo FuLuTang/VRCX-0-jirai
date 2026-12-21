@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { SettingsCard } from '@/components/layout/SettingsCard';
 import configRepository from '@/repositories/configRepository';
+import { enhancedInfoFetchSettingChanged } from '@/services/enhancedInfoFetchService';
 import { Switch } from '@/ui/shadcn/switch';
 
 import { Field } from '../SettingsField';
@@ -35,6 +36,7 @@ export function EnhancedInfoFetchSetting() {
         setFailed(false);
         try {
             await configRepository.setBool('enhancedInfoFetchEnabled', value);
+            enhancedInfoFetchSettingChanged(value);
             setEnabled(value);
         } catch {
             setFailed(true);

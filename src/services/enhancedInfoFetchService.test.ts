@@ -132,7 +132,7 @@ describe('application-owned enhanced fetch', () => {
         const warning = vi.spyOn(console, 'warn').mockImplementation(() => {});
         mocks.baseline?.('usr_owner', 'startup');
         await Promise.resolve();
-        mocks.baseline?.('usr_owner', 'periodic');
+        mocks.baseline?.('usr_owner', 'reconnect');
         await vi.waitFor(() => expect(warning).toHaveBeenCalled());
         expect(mocks.execute).not.toHaveBeenCalled();
         warning.mockRestore();
@@ -211,12 +211,46 @@ describe('application-owned enhanced fetch', () => {
         expect(mocks.startup).not.toHaveBeenCalled();
         expect(mocks.execute).toHaveBeenCalledTimes(2);
     });
-    it('a transport reconnect does not schedule another automatic sweep', async () => {
+    it('a transport reconnect schedules another automatic sweep', async () => {
         disposers.push(initializeEnhancedInfoFetch());
         mocks.baseline?.('usr_owner', 'reconnect');
+        await vi.waitFor(() => expect(mocks.execute).toHaveBeenCalledTimes(1));
+        expect(mocks.getBool).toHaveBeenCalled();
+    });
+    it('queues exactly one new sweep when reconnecting during a sweep', async () => {
+        disposers.push(initializeEnhancedInfoFetch());
+        let finish!: (value: { status: string }) => void;
+        mocks.execute.mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    finish = resolve;
+                })
+        );
+        mocks.baseline?.('usr_owner', 'startup');
+        await vi.waitFor(() => expect(mocks.execute).toHaveBeenCalledTimes(1));
+        mocks.baseline?.('usr_owner', 'reconnect');
+        mocks.baseline?.('usr_owner', 'reconnect');
+        finish({ status: 'completed' });
+        await vi.waitFor(() => expect(mocks.execute).toHaveBeenCalledTimes(2));
+    });
+    it('waits for the new account baseline and refetches when returning', async () => {
+        disposers.push(initializeEnhancedInfoFetch());
+        mocks.baseline?.('usr_owner', 'startup');
+        await vi.waitFor(() => expect(mocks.execute).toHaveBeenCalledTimes(1));
+        mocks.accountId = 'usr_other';
+        mocks.generation++;
+        mocks.runtimeListener?.();
+        expect(getEnhancedInfoFetchSnapshot().accountId).toBe('usr_other');
         await Promise.resolve();
-        expect(mocks.execute).not.toHaveBeenCalled();
-        expect(mocks.getBool).not.toHaveBeenCalled();
+        expect(mocks.execute).toHaveBeenCalledTimes(1);
+        mocks.baseline?.('usr_other', 'reconnect');
+        await vi.waitFor(() => expect(mocks.execute).toHaveBeenCalledTimes(2));
+        mocks.accountId = 'usr_owner';
+        mocks.generation++;
+        mocks.runtimeListener?.();
+        expect(getEnhancedInfoFetchSnapshot().accountId).toBe('usr_owner');
+        mocks.baseline?.('usr_owner', 'reconnect');
+        await vi.waitFor(() => expect(mocks.execute).toHaveBeenCalledTimes(3));
     });
     it('keeps profile collection running when relationship calculation fails', async () => {
         let finish!: (value: { status: string }) => void;
