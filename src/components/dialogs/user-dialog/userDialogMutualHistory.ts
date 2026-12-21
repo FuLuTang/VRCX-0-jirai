@@ -11,7 +11,8 @@ export function buildMutualHistoryRows<T extends MutualRow>(
     apiRows: readonly T[],
     apiReady: boolean,
     historicalLinks: readonly HistoricalLink[],
-    cachedFriends: Readonly<Record<string, MutualRow>>
+    cachedFriends: Readonly<Record<string, MutualRow>>,
+    resolvedNames: Readonly<Record<string, string>> = {}
 ) {
     const rows: MutualRow[] = [];
     const currentIds = new Set<string>();
@@ -37,7 +38,10 @@ export function buildMutualHistoryRows<T extends MutualRow>(
         rows.push({
             ...cached,
             id: link.mutualId,
-            displayName: cached?.displayName || link.mutualId,
+            displayName:
+                cached?.displayName ||
+                resolvedNames[link.mutualId] ||
+                link.mutualId,
             $mutualDate: link.date,
             $mutualConfirmed: false
         });

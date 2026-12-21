@@ -2538,7 +2538,7 @@
                 "swap_friends": "Swap friends",
                 "total_coexistence_time": "Total co-presence time",
                 "instance_count": "Shared instance count",
-                "no_friend_selected": "Select two friends to view their shared instances",
+                "no_friend_selected": "Select two people to view their shared instances",
                 "show_self_presence": "Show my presence indicator",
                 "self_present": "Present",
                 "self_not_present": "Absent",
@@ -8625,8 +8625,11 @@
     },
     "jirai": {
         "two_person_relationship": {
-            "select_player_a": "Select player A / enter a usr_ ID and press Enter",
-            "select_player_b": "Select player B / enter a usr_ ID and press Enter"
+            "select_player_a": "Select player A",
+            "select_player_b": "Select player B",
+            "search_hint": "Enter a name or UID",
+            "self_unknown": "Unknown",
+            "name_match": "Matched by name"
         },
         "relationship_recommendations": {
             "title": "Perhaps friends",

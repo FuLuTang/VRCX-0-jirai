@@ -92,7 +92,6 @@ export function useFeedImageDropIntake({
         );
         if (!canUploadGalleryTarget(drop.target, isVrcPlusSupporter)) {
             toast.add({ type: 'error', title: t('message.vrcplus.required') });
-            return;
         }
         if (!validateImageFile(drop.file, t)) {
             return;

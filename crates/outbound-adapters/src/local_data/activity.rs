@@ -5,12 +5,37 @@ use vrcx_0_contracts::activity_view::{
     ActivityOverlapViewBuildInput, ActivityOverlapViewOutput, ActivityViewBuildInput,
     ActivityViewOutput,
 };
-use vrcx_0_contracts::feed::{FeedRowOutput, FeedRowsQueryInput};
+use vrcx_0_contracts::feed::{FeedCursorInput, FeedRowOutput, FeedRowsQueryInput};
 
 use super::LocalDataStore;
 use crate::Result;
 
 impl LocalDataStore {
+    pub fn relationship_timeline_range(
+        &self,
+        user_id: String,
+        from: String,
+        to: String,
+        limit: i64,
+        cursor: Option<FeedCursorInput>,
+    ) -> Result<Vec<FeedRowOutput>> {
+        Ok(vrcx_0_persistence::feed::relationship_timeline_range(
+            self.db.as_ref(),
+            &user_id,
+            &from,
+            &to,
+            limit,
+            cursor,
+        )?)
+    }
+
+    pub fn relationship_timeline_bounds(&self, user_id: String) -> Result<Vec<Option<String>>> {
+        Ok(vrcx_0_persistence::feed::relationship_timeline_bounds(
+            self.db.as_ref(),
+            &user_id,
+        )?)
+    }
+
     pub fn activity_overlap_view(
         &self,
         input: ActivityOverlapViewBuildInput,

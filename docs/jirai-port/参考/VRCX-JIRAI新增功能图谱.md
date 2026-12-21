@@ -7,7 +7,7 @@
 > - 上游基准：`vrcx-team/VRCX` `master` = `e819c4e4`（2026-11-16；较首版记录的 `20fe6963` 前进 9 个提交，内容为 i18n/测试/类型清理 + 两个上游新功能「好友列表邀请徽章」「队列就绪闹钟」，**均未触及本图谱任何功能**，12 个特征关键词在最新上游仍全部 0 命中；2026-11-17T23:23Z 复核 `ls-remote` 仍为 `e819c4e4`）
 > - Jirai 基准：`FuLuTang/VRCX-jirai` `refs/heads/master` = `c7eaf00e`（2026-09-27，发布版 2026.9.27；本图谱的首提交与文件行数均以此为准，本轮抽验 6 个文件行数全部吻合）
 >     - 注：pc114514 另有一条未推送的开发线 `codex/vrcx-upstream-through-2026-08-15` = `bd2f45f0`（2026-10-02，266 提交、711 文件差异）。功能在两版上均存在，但**不止行号不同**：至少 Bio 数据源的上游 `publicProfileRef` 适配只在开发线有（发布线未适配）；详见《功能锚点与语义映射》第 8.6 节
-> - **VRCX-0 基准**：`main` = `ea3142a47`（2026-11-16 全分支合并后；2026-11-17T23:23Z `ls-remote` 复核 `origin/main` 仍为 `ea3142a47`）；此前为 `port/legacy-audit-simple-ui` = `3200bc3c7`。`Map1en/VRCX-0` `master` = `732ca893d`
+> - **VRCX-0 历史取证基准**：`main` = `ea3142a47`（2026-11-16 合并后）；当前主线已继续更新。`Map1en/VRCX-0` `master` = `732ca893d`
 > - **git merge-base**（语义分叉点）：`d97327d8`（2026-04-27），也是最后一次合并上游的点
 > - **jirai 侧第一个提交**：`a610a5bc`「Initial plan」（2026-03-23），其父 `163d75aa`（2026-03-20）才是分叉前最后一个上游提交
 
@@ -127,7 +127,7 @@
 - **对话框**：`AutoFollowDialog.vue:104 startFollow(friend.ref)`
 - **⚠️ UI 入口被注释（成因：作者主动隐藏，不是 bug）**：`FriendsSidebar.vue:203-211` 整块 `<div class="absolute bottom-5 right-[70px] z-10">…</div>` 处于 HTML 注释中。该注释由提交 **`3a5c269e`（2026-04-04，FuLu糖福禄，标题「隐藏"自动跟随"按钮」，2 行改动）** 引入，属于有意下线。`toggleAutoFollow`（`:272`）唯一调用点 `:207` 在注释内；`openAutoFollowDialog` 仅在 `:276`（`toggleAutoFollow` 内）被调
 - **后果**：`isAutoFollowDialogOpen` 唯一写入点为 `autoFollowCoordinator.js:6 openAutoFollowDialog()`，因此 `MainLayout.vue:86` 挂载的 `AutoFollowDialog` **永远打不开**；`auto-follow-btn` 仅剩 `:993-1024` 孤立样式
-- **与 VRCX-0 侧文档的关系**：`docs/jirai-feature-backlog.md:198` 把「自动跟随并启动／重启 VRChat」列为**暂缓**（与旧版作者自己隐藏入口的取舍一致）；`docs/jirai-port/执行任务/11-自动跟随好友实例.md` 保留了设计参考
+- **与 VRCX-0 侧文档的关系**：`docs/jirai-port/jirai-feature-backlog.md` 把「自动跟随并启动／重启 VRChat」列为暂缓。
 - **断言**：❌ 逻辑闭环但**产品入口被作者主动下线**。移植时按"已下线功能"处理，不应当成"遗漏"
 
 ### A8 状态分布 Tab
@@ -157,7 +157,7 @@
 - **逻辑**：`:666 if (!hasDefaultGroup && currentUser?.id && autoJoinGroupCertification)` → `:668 groupRequest.joinGroup(...)`
 - **groupId**：`:664 'grp_44b87c7b-00a6-4ef1-9980-0eddf3c7f06d'`
 - **默认值**：**默认开启** —— `settings/advanced.js:74 ref(true)`、`:173 getBool('VRCX_autoJoinGroupCertification', true)`；UI `AdvancedTab.vue:29`
-- **断言**：✅ 齐全；**默认生效、无提示、有外部副作用**，移植需显式决策（该决策已在 VRCX-0 侧做出：`docs/jirai-feature-backlog.md:205` 记录「开发者群默认开启」为已确定选择，`README.zh-CN.md:91` 向用户明示该默认行为）
+- **断言**：✅ 齐全；**默认生效、无提示、有外部副作用**，移植需显式决策（该决策已在 VRCX-0 侧做出：`docs/jirai-port/jirai-feature-backlog.md:205` 记录「开发者群默认开启」为已确定选择，`README.zh-CN.md:91` 向用户明示该默认行为）
 
 ### A12 Bio 清空突发清理
 
@@ -362,14 +362,14 @@ flowchart TB
 
 「已落地」中 5 为能力等价但形态不同（工作流弹窗 + 状态栏替代 jirai 的单弹窗）、9 落 Gallery 上传队列、11 触发时机不同于 jirai（见 A11 行）。
 
-> **验收口径提示**：VRCX-0 侧 `docs/jirai-feature-backlog.md` 与 `docs/jirai-port/2026-10-13-实机验收与修复队列.md` 明确区分「代码已接入」与「实机验收通过」。本图谱的「已落地」只表示**代码与入口接通且测试存在**，**不含**真机验收结论。
+> **验收口径提示**：VRCX-0 侧 `docs/jirai-port/jirai-feature-backlog.md` 与 `docs/jirai-port/2026-10-13-实机验收与修复队列.md` 明确区分「代码已接入」与「实机验收通过」。本图谱的「已落地」只表示**代码与入口接通且测试存在**，**不含**真机验收结论。
 
 **与 v2 统计的差异**：v2 为「9 项高等价 / 1 中 / 2 低 / 3 无 / 1 N/A」（合计 16 条目）。v3 变化：① #11 由「低」升为已落地（v2 的 #11 行与第 6 节互相矛盾，v3 统一）；② 新增 #16 并计为已落地；③ #14 由「中」改称「半截」（同义）；④ #10 由「低」改称「管道在入口缺」（同义，措辞更准）。
 
 ---
 
-> **2026-11-18T04:15Z 基线口径更新：现统一以 GitHub VRCX-jirai 主分支 `refs/heads/master` @ `c7eaf00e`（相对上游 VRCX 的差分 `d97327d8..c7eaf00e`）为唯一差分参考基线，`c8b8f744` 不再作为「历史对照」基线。决议见 `docs/jirai-port/计划/Rust重写路线/README.md` 第 1.0 节。**本图谱头部的 Jirai 基准与 merge-base 与该口径一致，内容无需改动。
+> **2026-11-18T04:15Z 基线口径更新：现统一以 GitHub VRCX-jirai 主分支 `refs/heads/master` @ `c7eaf00e`（相对上游 VRCX 的差分 `d97327d8..c7eaf00e`）为唯一差分参考基线，`c8b8f744` 不再作为「历史对照」基线。**本图谱头部的 Jirai 基准与 merge-base 与该口径一致，内容无需改动。
 
-> **2026-11-18T04:43Z 补充：VRCX-0-jirai 侧基线冻结在 pc114514 的 `ea3142a47`**（`C:\Users\tangh\Documents\GitHub\VRCX-0-jirai`，`main`）。本图谱里 VRCX-0 侧的现状描述取证于同一提交，无需改动。决议见 `docs/jirai-port/计划/Rust重写路线/README.md` 第 1.0b 节。
+> **2026-11-18T04:43Z 补充：VRCX-0-jirai 侧基线冻结在 pc114514 的 `ea3142a47`**（`C:\Users\tangh\Documents\GitHub\VRCX-0-jirai`，`main`）。本图谱里 VRCX-0 侧的现状描述取证于同一提交，无需改动。
 
 > **2026-11-20 补充（MIMI 撤回，用户决定）**：#14 快速搜索 Bio、#7 自动跟随，以及 #17 快速搜索近期对象与前缀（M3、M4），曾在 MIMI 分支实现，后按用户决定（2026-11-20：「我之前说了不做的那些，就是不做了」）全部撤回，判定仍为原判定（#14 部分 / 产品暂缓，#7 有意不做，#17 不立项）；打开资料时的推测关联询问（M1，#3b）同时撤回。#6 在 MIMI 补了 Feed 页 Bio / 状态 diff 按 CJK 字切分（M2，提交 `0f3e02b0b`），#6 仍为完成。计数仍为 **11 / 2 / 3 / 1**（17 项）。撤回记录见 `reports/2026-11-20T1845Z-mimi-revert/README.md`。

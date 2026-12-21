@@ -22,12 +22,14 @@ import type { UserProfileEntity } from '@/domain/entities/user';
 import mutualGraphPersistenceRepository from '@/repositories/mutualGraphPersistenceRepository';
 import { useDialogStore } from '@/state/dialogStore';
 import { useFriendRosterStore } from '@/state/friendRosterStore';
+import { useRuntimeStore } from '@/state/runtimeStore';
 import { Spinner } from '@/ui/shadcn/spinner';
 
 import {
     EntityDialogTabContent,
     EntityRawJson
 } from '../../EntityDialogScaffold';
+import { useMutualHistoryNames } from '../jiraiMutualHistoryNames';
 import {
     userDialogAvatarReleaseStatusOptions,
     userDialogAvatarSortingOptions,
@@ -79,21 +81,37 @@ export function UserDialogMutualTab({
     >) {
     const { t } = useTranslation();
     const userId = String(profile.id || '');
+    const owner = useRuntimeStore((state) => state.auth.currentUserId);
+    const endpoint = useRuntimeStore((state) => state.auth.currentUserEndpoint);
+    const friends = useFriendRosterStore((state) => state.friendsById);
     const [historyState, setHistoryState] = useState<{
         userId: string;
+        owner: string | null;
+        endpoint: string;
         data: Awaited<
             ReturnType<typeof mutualGraphPersistenceRepository.getHistory>
         >;
     } | null>(null);
-    const history = historyState?.userId === userId ? historyState.data : null;
+    const history =
+        historyState?.userId === userId &&
+        historyState.owner === owner &&
+        historyState.endpoint === endpoint
+            ? historyState.data
+            : null;
 
     useEffect(() => {
         let active = true;
-        if (userId) {
+        if (userId && owner) {
             mutualGraphPersistenceRepository
                 .getHistory(userId)
                 .then((result) => {
-                    if (active) setHistoryState({ userId, data: result });
+                    if (active)
+                        setHistoryState({
+                            userId,
+                            owner,
+                            endpoint,
+                            data: result
+                        });
                 })
                 .catch(() => {
                     if (active) setHistoryState(null);
@@ -102,13 +120,24 @@ export function UserDialogMutualTab({
         return () => {
             active = false;
         };
-    }, [userId, remoteStatus.mutual]);
+    }, [userId, owner, endpoint, remoteStatus.mutual]);
+
+    const historyIds = (history?.links ?? [])
+        .map((link) => link.mutualId)
+        .filter((id) => !friends[id]?.displayName);
+    const { names, ready: namesReady } = useMutualHistoryNames(
+        historyIds,
+        owner,
+        endpoint,
+        userId
+    );
 
     const rows = buildMutualHistoryRows(
         mutualFriends,
         remoteStatus.mutual === 'ready',
         history?.links ?? [],
-        useFriendRosterStore.getState().friendsById
+        friends,
+        names
     );
     const query = search.mutual?.trim().toLowerCase() ?? '';
     const filteredRows = query
@@ -179,7 +208,9 @@ export function UserDialogMutualTab({
                 <UserDialogMutualGraph rows={filteredMutualFriends} />
             ) : (
                 <EntityList
+                    key={`${owner}:${endpoint}:${userId}`}
                     rows={visibleRows}
+                    resolveVisibleHistoryNames={namesReady}
                     kind="user"
                     loading={remoteStatus.mutual === 'running' && !rows.length}
                     error={rows.length ? '' : remoteErrors.mutual}

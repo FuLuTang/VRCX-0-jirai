@@ -113,6 +113,15 @@ jobs:
                           target/x86_64-apple-darwin/release/bundle/dmg/*.dmg
                           target/x86_64-apple-darwin/release/bundle/macos/*.app.tar.gz
                           target/x86_64-apple-darwin/release/bundle/macos/*.app.tar.gz.sig
+                    - label: Windows NSIS (x86_64)
+                      os: windows-latest
+                      rust_target: x86_64-pc-windows-msvc
+                      build_command: npm run tauri:build -- --target x86_64-pc-windows-msvc --bundles nsis
+                      artifact_name: windows-x86_64-nsis
+                      artifact_path: |
+                          target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
+                          target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe.sig
+                          target/x86_64-pc-windows-msvc/release/bundle/latest_windows.json
         steps:
             - uses: actions/checkout@v7
 
@@ -138,7 +147,7 @@ jobs:
                       echo "TAURI_UPDATER_PUBLIC_KEY repository variable is required for updater artifacts" >&2
                       exit 1
                   fi
-                  node -e "const fs = require('node:fs'); const path = 'src-tauri/tauri.conf.json'; const config = JSON.parse(fs.readFileSync(path, 'utf8')); config.plugins ??= {}; config.plugins.updater ??= {}; config.plugins.updater.pubkey = process.env.TAURI_UPDATER_PUBLIC_KEY; fs.writeFileSync(path, JSON.stringify(config, null, 4) + '\n');"
+                  node -e "const fs = require('node:fs'); const path = 'src-tauri/tauri.conf.json'; const config = JSON.parse(fs.readFileSync(path, 'utf8')); config.plugins ??= {}; config.plugins.updater ??= {}; config.plugins.updater.pubkey = process.env.TAURI_UPDATER_PUBLIC_KEY; if (process.env.RUNNER_OS === 'Windows') { delete config.bundle.windows.certificateThumbprint; delete config.bundle.windows.digestAlgorithm; delete config.bundle.windows.timestampUrl; } fs.writeFileSync(path, JSON.stringify(config, null, 4) + '\n');"
 
             - name: Build package
               env:
@@ -150,8 +159,10 @@ jobs:
                   if [[ "${{ needs.prepare.outputs.channel }}" == "beta" ]]; then
                       if [[ "$RUNNER_OS" == "Linux" ]]; then
                           node -e "require('node:fs').writeFileSync(process.argv[1], JSON.stringify({ version: process.argv[2], bundle: { linux: { rpm: { release: '0.beta.' + process.argv[3] } } } }))" "$override_config" "${{ needs.prepare.outputs.base_version }}" "${{ needs.prepare.outputs.beta_number }}"
-                      else
+                      elif [[ "$RUNNER_OS" == "macOS" ]]; then
                           node -e "require('node:fs').writeFileSync(process.argv[1], JSON.stringify({ version: process.argv[2], bundle: { macOS: { bundleVersion: process.argv[3] } } }))" "$override_config" "${{ needs.prepare.outputs.base_version }}" "${{ github.run_number }}"
+                      else
+                          node -e "require('node:fs').writeFileSync(process.argv[1], JSON.stringify({ version: process.argv[2] }))" "$override_config" "${{ needs.prepare.outputs.base_version }}"
                       fi
                   fi
 
@@ -292,6 +303,32 @@ jobs:
                   renamed_archive="$updater_dir/${{ matrix.updater_asset_name }}"
                   mv "$archive_path" "$renamed_archive"
                   mv "$signature_path" "$renamed_archive.sig"
+
+            - name: Prepare Windows release and updater assets
+              if: runner.os == 'Windows'
+              run: |
+                  bundle_dir="target/${{ matrix.rust_target }}/release/bundle"
+                  installer="$(find "$bundle_dir/nsis" -maxdepth 1 -name '*.exe' | sort | head -n 1)"
+                  if [[ -z "$installer" || ! -s "${installer}.sig" ]]; then
+                      echo "Missing Windows NSIS installer or updater signature: $installer" >&2
+                      exit 1
+                  fi
+                  renamed="$bundle_dir/nsis/VRCX-0_${{ needs.prepare.outputs.build_version }}_windows_x86_64.exe"
+                  if [[ "$installer" != "$renamed" ]]; then
+                      if [[ -e "$renamed" || -e "${renamed}.sig" ]]; then
+                          echo "Target Windows release asset already exists: $renamed" >&2
+                          exit 1
+                      fi
+                      mv "$installer" "$renamed"
+                      mv "${installer}.sig" "${renamed}.sig"
+                  fi
+                  node scripts/create-tauri-updater-manifest.ts \
+                      --version "${{ needs.prepare.outputs.build_version }}" \
+                      --tag "${{ needs.prepare.outputs.tag }}" \
+                      --target "windows-x86_64-stable" \
+                      --asset-name "$(basename "$renamed")" \
+                      --signature-file "${renamed}.sig" \
+                      --out "$bundle_dir/latest_windows.json"
 
             - uses: actions/upload-artifact@v7
               with:

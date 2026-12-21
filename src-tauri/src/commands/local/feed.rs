@@ -133,3 +133,33 @@ pub async fn app__feed_rows_query(
         .map_err(|error| AppError::Custom(format!("feed rows query task: {error}")))?
         .map_err(AppError::from)
 }
+
+#[tauri::command]
+#[specta::specta]
+pub async fn app__relationship_timeline_range(
+    state: State<'_, AppState>,
+    user_id: String,
+    from: String,
+    to: String,
+    limit: i64,
+    cursor: Option<vrcx_0_contracts::feed::FeedCursorInput>,
+) -> Result<Vec<FeedRowOutput>, AppError> {
+    let local_data = state.runtime_host().local_data().clone();
+    run_blocking("relationship timeline range", move || {
+        local_data.relationship_timeline_range(user_id, from, to, limit, cursor)
+    })
+    .await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn app__relationship_timeline_bounds(
+    state: State<'_, AppState>,
+    user_id: String,
+) -> Result<Vec<Option<String>>, AppError> {
+    let local_data = state.runtime_host().local_data().clone();
+    run_blocking("relationship timeline bounds", move || {
+        local_data.relationship_timeline_bounds(user_id)
+    })
+    .await
+}

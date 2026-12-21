@@ -5,6 +5,7 @@ import {
     writeStoredText
 } from '@/lib/browserStorage';
 
+import jiraiCss from '@/assets/jirai-theme/theme.css?inline';
 import vrcx0RgbCss from '@/styles/vrcx-0-rgb.css?inline';
 
 const RGB = 'vrcx-0-rgb';
@@ -13,6 +14,7 @@ export const VRCX_CSS_LAYER_ATTR = 'data-vrcx-0-css-layer';
 
 export const VRCX_CSS_LAYERS = [
     'background-image',
+    'jirai-theme',
     'installed-theme',
     'local-theme-preview',
     'user-override',
@@ -23,6 +25,8 @@ export type VrcxCssLayer = (typeof VRCX_CSS_LAYERS)[number];
 
 const layerSnapshots: Record<VrcxCssLayer, string> = {
     'background-image': '',
+    'jirai-theme':
+        localStorage.getItem('jirai-theme-enabled') === 'true' ? jiraiCss : '',
     'installed-theme': '',
     'local-theme-preview': '',
     'user-override': '',
@@ -50,7 +54,13 @@ function renderCssLayers(): void {
 
     VRCX_CSS_LAYERS.forEach((layer) => {
         const cssText = layerSnapshots[layer];
-        if (suppressedLayers.has(layer) || !cssText.trim()) {
+        if (
+            suppressedLayers.has(layer) ||
+            !cssText.trim() ||
+            (layerSnapshots['jirai-theme'] &&
+                (layer === 'installed-theme' ||
+                    layer === 'local-theme-preview'))
+        ) {
             return;
         }
 

@@ -126,8 +126,8 @@ describe('useFeedImageDropIntake', () => {
         await waitFor(() => expect(openCropRequest).toHaveBeenCalledTimes(1));
     });
 
-    it('requires VRC+ for VRC+ only targets', async () => {
-        const { openCropRequest, result } = setup({
+    it('opens the crop flow and warns without VRC+', async () => {
+        const { file, openCropRequest, result } = setup({
             target: 'prints',
             isVrcPlusSupporter: false
         });
@@ -137,7 +137,11 @@ describe('useFeedImageDropIntake', () => {
             type: 'error',
             title: 'message.vrcplus.required'
         });
-        expect(openCropRequest).not.toHaveBeenCalled();
+        expect(openCropRequest).toHaveBeenCalledWith(
+            file,
+            'prints',
+            authTarget
+        );
     });
 
     it('drops files that fail image validation', async () => {

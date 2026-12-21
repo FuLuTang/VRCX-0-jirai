@@ -58,7 +58,7 @@ VRCX-jirai 把新功能挂到上游既有的一批注册点上。下表是"锚�
 **建立基础**：表 `gamelog_join_leave`（`index.js:182`）；查询 `gameLog.js:2001 getRelationshipTimelineData`（按 user_id/day 聚合 `SUM(time)` + `COUNT(DISTINCT location)`）；纯函数层 `relationshipTimelineUtils.js:44 aggregateFriendDaysToBuckets`、`:94 buildPerBucketTopNPercentageSeries`、`:5 relationshipScore`、`:24 computeZoomRange`。
 
 **VRCX-0 同类语义**：**高**。`RelationshipTimelinePageImpl.tsx`（`main` 下 **506 行**，合并前 587；**已无** `@ts-nocheck`）：`:49 bucketDaysFromSlider`、`:66 relationshipChartOption`（图表配置）、`:190 RelationshipTimelinePage` 组件；`:29-34` 引入 `relationshipHistory.ts` 的 `buildRelationshipDailyValues`、`buildRelationshipSessions`、`buildRelationshipTimeline`（`:244`）、`initialRelationshipTimelineZoom`（`:353`）——即页面**确实在使用**这套已测工具；`relationshipHistory.ts` 共 362 行，`relationshipScore`（`:227`）；路由 `routes.tsx:260`；**数据口径**：`feedRepository.queryRelationshipTimelineHistory`（`RelationshipTimelinePageImpl.tsx:242`；`feedRepository.ts:192-224`，游标分页读取当前账户全部 Feed `GPS`+`Offline` 行）。
-**缺口**：① **数据口径与 jirai 不同**——jirai 的 `getRelationshipTimelineData`（`gameLog.js:2001`）只读 `gamelog_join_leave`，VRCX-0 读 Feed 位置事件，同一时间窗内的聚合值可能不同；② `docs/jirai-feature-backlog.md:143-151` 记录「功能通过，主题与布局待改」，属 UI 打磨。同一份 `queryRelationshipTimelineHistory` 还被 #3b 推荐的数据加载复用（`relationshipRecommendationData.ts:38`）。
+**缺口**：① **数据口径与 jirai 不同**——jirai 的 `getRelationshipTimelineData`（`gameLog.js:2001`）只读 `gamelog_join_leave`，VRCX-0 读 Feed 位置事件，同一时间窗内的聚合值可能不同；② `docs/jirai-port/jirai-feature-backlog.md:143-151` 记录「功能通过，主题与布局待改」，属 UI 打磨。同一份 `queryRelationshipTimelineHistory` 还被 #3b 推荐的数据加载复用（`relationshipRecommendationData.ts:38`）。
 
 > **v3 已删除的 v2 说法**：「页面用自建 `buildTimelineRows`、没有调用 `relationshipHistory` 工具、两套并行、工具库是死代码」「同样是 `@ts-nocheck`」。实测 `buildTimelineRows` / `splitDurationByDay` 在 `main` 上已不存在，时间轴页首行也已无 `@ts-nocheck`。
 
@@ -91,7 +91,7 @@ VRCX-jirai 把新功能挂到上游既有的一批注册点上。下表是"锚�
 - **会话内忽略**：`relationshipRecommendationsService.ts:18` `ignored: Set<string>`、`:67` 过滤、`:161-174 ignoreRelationshipRecommendation`——与 jirai「忽略仅内存、不落库」一致。
 - **输入数据**：`relationshipRecommendationData.ts:38` 复用 `feedRepository.queryRelationshipTimelineHistory`（同 #2）；`enhancedInfoFetchService.ts:140 registerEnhancedRelationshipRecommendations` 把推荐计算挂进增强抓取的并行任务。
 - **进房/资料提醒（Rust 链路，对应 jirai `gameLogCoordinator.js:278` / `userCoordinator.js:684`）**：前端 `relationshipRecommendationsService.ts:63` 调 `commands.appRelationshipRecommendationsSet` → `src-tauri/.../overlay_activity.rs:14 app__relationship_recommendations_set` → `runtime-host-desktop/src/state.rs:1397` → `application-game/src/game_log/processor.rs:180` → `activity_events/relationship_recommendations.rs:16 RelationshipRecommendationCache`（183 行，`:44 live_candidates` 只处理实时进房、回放不触发，`:100` 发出 `ActivityKind::RelationshipRecommendation`）；通知设置 UI `RelationshipRecommendationNotificationSetting.tsx`；用户弹窗提示 `useUserRelationshipRecommendationPrompt.tsx`（含「已撤销候选不得残留交互 toast」，`:69`）。
-  **缺口**：① `syncWorkflowActions.ts:133-137` 的 `relationship-recommendations` 工作流动作仍是 `skippedAction` 桩（推荐实际由 `enhancedInfoFetchService` 并行任务驱动，而非该动作）；② `docs/jirai-feature-backlog.md:87` 的小节标题为「推荐确认交互未通过，Overlay 暂缓」，`README.zh-CN.md:77` 写明「推荐弹出策略留待讨论，关系 Overlay 等推荐交互通过后再验」——**代码与算法一致 ≠ 交互验收通过**（该两处是 2026-10-13 的实机结论，合并后 `main` 上未见更新的验收记录）；③ 「评分达到什么程度才提示」「忽略后何时可重新提示」是 backlog `:203` 明列的**待拍板产品语义**。
+  **缺口**：① `syncWorkflowActions.ts:133-137` 的 `relationship-recommendations` 工作流动作仍是 `skippedAction` 桩（推荐实际由 `enhancedInfoFetchService` 并行任务驱动，而非该动作）；② `docs/jirai-port/jirai-feature-backlog.md:87` 的小节标题为「推荐确认交互未通过，Overlay 暂缓」，`README.zh-CN.md:77` 写明「推荐弹出策略留待讨论，关系 Overlay 等推荐交互通过后再验」——**代码与算法一致 ≠ 交互验收通过**（该两处是 2026-10-13 的实机结论，合并后 `main` 上未见更新的验收记录）；③ 「评分达到什么程度才提示」「忽略后何时可重新提示」是 backlog `:203` 明列的**待拍板产品语义**。
 
 > **v3 已删除的 v2 说法**：「需实测其评分权重与 `instanceWeightMap` 是否等价」「会话内忽略语义是否保留待确认」——两项均已核实一致，不再是待确认项。
 
@@ -148,7 +148,7 @@ VRCX-jirai 把新功能挂到上游既有的一批注册点上。下表是"锚�
 **建立基础**：`stores/autoFollow.js:12-16` 状态；`:20,37-52 startFollow` 对 `friend.ref.location` 注册 watch；`:45-50` 跳房 `tryOpenInstanceInVrc` / `QuitGame` + `launchGame`；`AutoFollowDialog.vue:104`。**无任何数据库表**（纯内存，重启失效）。
 
 **VRCX-0 同类语义**：**无**。`src/`、`crates/`、`src-tauri/` 下 `autoFollow`/`auto_follow`/`tryOpenInstance`/`followFriend` 零命中（仅 `docs/` 提及）；只有手动动作 `src/components/instances/useInstanceActionBarController.ts:270 launchInstance`、`:282 openInstanceInGame`。
-**产品状态**：`docs/jirai-feature-backlog.md:198` 将「自动跟随并启动／重启 VRChat」列为**暂缓**；`docs/jirai-port/评审结论与迭代计划.md:72` 保留旧行为分析；`docs/jirai-port/执行任务/11-自动跟随好友实例.md` 保留设计参考。→ 这是**有意不做**，不是遗漏。
+**产品状态**：`docs/jirai-port/jirai-feature-backlog.md:198` 将「自动跟随并启动／重启 VRChat」列为**暂缓**；`docs/jirai-port/评审结论与迭代计划.md:72` 保留旧行为分析；`docs/jirai-port/执行任务/11-自动跟随好友实例.md` 保留设计参考。→ 这是**有意不做**，不是遗漏。
 
 ### #8 状态分布 Tab
 
@@ -172,7 +172,7 @@ VRCX-jirai 把新功能挂到上游既有的一批注册点上。下表是"锚�
 **建立基础**：`stores/gallery.js:78 pendingDrop`、`:138 showGalleryPage`、`:660-664` 导出；上传函数 `Gallery.vue:913/981/1078/1130/1168`；外部 API `api/vrcPlusImage.js:26/45/87/115`、`api/vrcPlusIcon.js:45`；`readFileToBase64Str` 前置校验 `:1254-1260`。
 
 **VRCX-0 同类语义**：**高（命名不同，流程等价）**。`features/feed/components/FeedImageDropOverlay.tsx`：`:13-19 FEED_IMAGE_DROP_TARGETS = ['gallery','icons','emojis','stickers','prints']`（5 个目标）、`:119 onFileDragDrop`（Tauri 原生文件拖放，非浏览器 `drop` 事件）；拖放后经路由 state 跳转 `FeedPage.tsx:35 state:{ feedImageDrop:{ file, target } }`；Gallery 页接收 `features/tools/useFeedImageDropIntake.ts:24 readFeedImageDrop`（校验 `File` 与目标合法）→ `useFeedImageDropIntake`（`:53`）在 `enabled && …` 时调用 `openCropRequest(file, target, authTarget)` **进入 Gallery 裁剪流程**，并在同一次导航里清除 router state（注释：避免刷新/返回重复打开）；消费入口 `useGalleryPageController.ts:140`，`enabled = Boolean(currentUserId) && !cropRequest && !uploadingTab`，并传入 `isVrcPlusSupporter`（会员门控）；文件校验 `validateImageFile`（`inventoryHelpers`）。
-**状态/缺口**：`docs/jirai-feature-backlog.md:127` 小节标题仍为「无会员无反馈，入口待修」，但同文件 `:14` 记录「无会员拖入图片也能打开准备入口并提示权限」已完成代码修复、**等待实机复测**——即代码已改、验收未闭环。jirai 原版是「Feed 拖入 → 选分类 → 跳 Gallery 监听 `pendingDrop` 上传」，VRCX-0 把「上传」换成了「Gallery 裁剪流程」，是形态变化而非缺失。
+**状态/缺口**：`docs/jirai-port/jirai-feature-backlog.md:127` 小节标题仍为「无会员无反馈，入口待修」，但同文件 `:14` 记录「无会员拖入图片也能打开准备入口并提示权限」已完成代码修复、**等待实机复测**——即代码已改、验收未闭环。jirai 原版是「Feed 拖入 → 选分类 → 跳 Gallery 监听 `pendingDrop` 上传」，VRCX-0 把「上传」换成了「Gallery 裁剪流程」，是形态变化而非缺失。
 **缺口**：没有「拖进 Feed 直接发帖」通道，落地到 Gallery 上传队列后复用。
 
 ### #10 假记录注入
@@ -182,7 +182,7 @@ VRCX-jirai 把新功能挂到上游既有的一批注册点上。下表是"锚�
 **建立基础**：`handleAddFakeRecord()` `:217`；时间戳 `:231-244`（取本账号该 location 最后加入时间，否则 `Date.now()`；离开 = `joinMs + 5000`）；落库 `gameLog.js:139 addGamelogJoinLeaveToDatabase`（`INSERT OR IGNORE`），调用 `:249`/`:258`；表 `gamelog_join_leave`（`index.js:182`，`UNIQUE(created_at,type,display_name)` `:185-191`）；查询 `gameLog.js:390 getLastJoinTimeForUserAtLocation`；刷新 `:267-269 → :438`。
 
 **VRCX-0 同类语义**：**低（有管道无入口）**。命令 `commands/local/game_log.rs:36 app__game_log_entries_add`；枚举 `contracts/src/game_log.rs:4 GameLogWriteKind`（含 `External`/`Event`）；host `local_data.rs:604`；前端：通用封装 `gameLogPersistenceRepository.ts:75 addGameLogEntries`（调 `commands.appGameLogEntriesAdd`，`:79`），`:183 addGamelogEventToDatabase`、`:187 addGamelogExternalToDatabase`——对 `src/` 非测试代码搜索 `addGamelog(JoinLeave|External|Location)ToDatabase` 与 `appGameLogEntriesAdd`，除上述封装自身与生成绑定 `bindings.ts:228` 外**无任何 UI 调用方**。
-**缺口**：无 UI、无来源模型（没有 `source`/`isFake`/`injectedBy` 字段）。要复刻 PreviousInstances 手动插记录，得补整条交互。**产品状态**：`docs/jirai-feature-backlog.md:198` 明列「暂缓：手动插入实例进出记录」；`docs/jirai-port/reports/合成历史记录.md` 结论为「**暂不实现**，进行任何 UI 移植前需先建立完整性契约」，并给出了前置设计——不得把通用写入命令直接暴露给 UI；需专用命令 + `provenance = manual_synthetic`、作者时间、可选原因；仅当前所有者可创建/删除；查询须显式选择是否包含合成行，默认分析/推理路径排除；需确认对话框、可见标记、审计时间戳、导出标注。该报告中带有用户批注（认为合成本意是补全数据、避免数据更乱）但**结论未改**。→ 这是**有意暂缓且已有设计门槛**，所以「无来源模型」是刻意留空，不是遗漏。
+**缺口**：无 UI、无来源模型（没有 `source`/`isFake`/`injectedBy` 字段）。要复刻 PreviousInstances 手动插记录，得补整条交互。**产品状态**：`docs/jirai-port/jirai-feature-backlog.md:198` 明列「暂缓：手动插入实例进出记录」；`docs/jirai-port/reports/合成历史记录.md` 结论为「**暂不实现**，进行任何 UI 移植前需先建立完整性契约」，并给出了前置设计——不得把通用写入命令直接暴露给 UI；需专用命令 + `provenance = manual_synthetic`、作者时间、可选原因；仅当前所有者可创建/删除；查询须显式选择是否包含合成行，默认分析/推理路径排除；需确认对话框、可见标记、审计时间戳、导出标注。该报告中带有用户批注（认为合成本意是补全数据、避免数据更乱）但**结论未改**。→ 这是**有意暂缓且已有设计门槛**，所以「无来源模型」是刻意留空，不是遗漏。
 
 > **v3 已更正**：v2 称「`addGamelogExternalToDatabase` 全仓零调用方」——准确说法是该方法与 `addGamelogEventToDatabase`、通用 `addGameLogEntries` 一起构成未被 UI 使用的写入封装；v2 引用的 `bindings.ts:819` 行号已变为 `:228`。
 
@@ -197,7 +197,7 @@ VRCX-jirai 把新功能挂到上游既有的一批注册点上。下表是"锚�
 - **逻辑**：`src/features/my-groups/useMyGroupsPageState.ts:120-142`：`defaultGroupId = 'grp_44b87c7b-00a6-4ef1-9980-0eddf3c7f06d'`（与 jirai 同 ID），`shouldAutoJoin = preferencesHydrated && autoJoinGroupCertification && !已加入 && !autoJoinAttemptedUserIdsRef.current.has(currentUserId)`（`:85` 防重复尝试 ref），`:133-134` 调 `groupProfileRepository.joinGroup({ groupId: defaultGroupId })`，成功后 `getUserGroups` 重拉；账户切换/过期响应有保护（测试 `useMyGroupsPageState.test.tsx:236`「does not join from a stale account group response」）。
 - **偏好键（v3 更正：键存在且与 jirai 同名同默认）**：`VRCX_autoJoinGroupCertification`，`services/preferences/preferenceSnapshotLoader.ts:291 configRepository.getBool('VRCX_autoJoinGroupCertification', true)`；默认值 `state/preferencesStore.ts:350 autoJoinGroupCertification: true`；设置页开关 `features/settings/components/settings-tabs/SettingsAdvancedTab.tsx:117`。→ 因键名与默认值都沿用 jirai，**从 jirai 迁移配置的用户，该开关设置会被自然继承**。
 - **底层 API**：`crates/application/src/social/groups/service.rs:514 join_group`（向 `execute_group_api` 传命令标识 `"app__vrchat_group_join"`）、前端 `repositories/group-profile/members.ts:106 joinGroup`。
-- **产品决策已落文档**：`docs/jirai-feature-backlog.md:198/205` 记录「开发者群自动加入已实现且用户选择默认开启，不再列为待决定项」；`README.zh-CN.md:91` 向用户明示默认开启及关闭方法。
+- **产品决策已落文档**：`docs/jirai-port/jirai-feature-backlog.md:198/205` 记录「开发者群自动加入已实现且用户选择默认开启，不再列为待决定项」；`README.zh-CN.md:91` 向用户明示默认开启及关闭方法。
   **缺口 / 行为差异**：**触发时机不同**——jirai 在 `getCurrentUserGroups()`（登录后群组加载完）即触发；VRCX-0 的 `useMyGroupsPageState` **仅被 `MyGroupsPage.tsx:75` 使用**，所以必须**进入「我的群组」页并完成偏好水合后**才会尝试加入（`README.zh-CN.md:91` 原文亦如此描述）。若用户从不打开该页，则不会自动加入。
 
 > **v3 已删除的 v2 说法**：「无启动自动加入」「无 `defaultGroup`/certification 配置键（`configKeys.ts` 只有 `autoAcceptInviteGroups`）」——后者错在只查了 `configKeys.ts`，真正的键在 `preferenceSnapshotLoader.ts`/`preferencesStore.ts`；前者与同一段上方「已实现」自相矛盾。
@@ -211,7 +211,7 @@ VRCX-jirai 把新功能挂到上游既有的一批注册点上。下表是"锚�
 **VRCX-0 同类语义**：**「清理」无；「预防」有**（v3 重新定性）。
 
 - **清理能力：无**。`src/`、`crates/`、`src-tauri/` 下 `bioClear`/`suspiciousBio`/`clearBurst`/`bio_clear` 零命中，没有「检测历史上已被污染的突发清空记录并分页删除」的功能。唯一的 `suspicious` 是好友基线漂移 `crates/application-realtime/src/social_baseline/service/friends/baseline.rs:123 collect_suspicious_friend_ids`，**同名不同义**（判状态不一致/旅行中，与 Bio 无关）。
-- **预防能力：有，且在根因处**。jirai #12 清理的污染源是「接口返回缺 `bio` 字段，被当成清空写入 `feed_bio`」（jirai 提交 `198e07f8`「clean suspicious Bio clear bursts」，2026-09-27，已在 master 历史中）。VRCX-0 在写入路径上堵住了它：① 前端 `enhancedProfileFetchRequest.ts:146-148` 仅当 `typeof publicProfile.bio === 'string'` 才带 `bio`；`enhancedProfileFetchExecutor.ts:263 hasBio = typeof profile.bio === 'string'`，调用 `reconcile` 时 `...(hasBio ? { bio: profile.bio } : {})`，缺失则**省略**该字段；② Rust `realtime/jirai.rs:144 profile_feed_reconcile_with_description_policy` 的 `input.bio` 是 `Option<String>`，`bio_updated`（`:186`）仅在 `Some(bio)` 且与上一条可比较内容不同（或此前无记录）时为真，`None` 不会产生任何 Bio 记录；③ 测试 `crates/persistence/src/realtime/jirai/tests.rs:225` 起的 `bio_absent` 用例（提交 `8a9ea7bec`「bio-absent reconcile keeps the latest status description」补强）覆盖缺字段场景；④ `docs/jirai-feature-backlog.md:205` 记录「9 月 18 日缺 Bio 字段被误记为空的旧问题已修复，不再列为下一轮功能阻塞项」。
+- **预防能力：有，且在根因处**。jirai #12 清理的污染源是「接口返回缺 `bio` 字段，被当成清空写入 `feed_bio`」（jirai 提交 `198e07f8`「clean suspicious Bio clear bursts」，2026-09-27，已在 master 历史中）。VRCX-0 在写入路径上堵住了它：① 前端 `enhancedProfileFetchRequest.ts:146-148` 仅当 `typeof publicProfile.bio === 'string'` 才带 `bio`；`enhancedProfileFetchExecutor.ts:263 hasBio = typeof profile.bio === 'string'`，调用 `reconcile` 时 `...(hasBio ? { bio: profile.bio } : {})`，缺失则**省略**该字段；② Rust `realtime/jirai.rs:144 profile_feed_reconcile_with_description_policy` 的 `input.bio` 是 `Option<String>`，`bio_updated`（`:186`）仅在 `Some(bio)` 且与上一条可比较内容不同（或此前无记录）时为真，`None` 不会产生任何 Bio 记录；③ 测试 `crates/persistence/src/realtime/jirai/tests.rs:225` 起的 `bio_absent` 用例（提交 `8a9ea7bec`「bio-absent reconcile keeps the latest status description」补强）覆盖缺字段场景；④ `docs/jirai-port/jirai-feature-backlog.md:205` 记录「9 月 18 日缺 Bio 字段被误记为空的旧问题已修复，不再列为下一轮功能阻塞项」。
 - **仍遗留的风险**：预防只管**新写入**。若用户把 jirai 的旧数据库迁入 VRCX-0（`README.zh-CN.md` 与 backlog `:16` 讨论的「旧版数据补迁」场景），旧库里**已存在**的突发清空记录不会被清掉。是否需要一次性迁移清理，是产品决策（backlog `:205` 的口径是「不做 CURRENT 旧数据一次性回填」，对 Bio 清理未明说）。
   **因此 #12 的移植价值**：从「必须从零实现检测 + 分页删除」下调为「**仅当要处理迁入旧库的历史污染时才需要**」，新写入路径无需再做。
   **为什么 VRCX-0 没有 #12（v3 新发现）**：`README.zh-CN.md:85` 的盘点范围「截至 `c8b8f744`（2026-05-20）」早于 #12 的 `198e07f8`（2026-09-27），#12 **根本不在 VRCX-0 的盘点范围内**——不是「评估后不做」。见第 8.6 节的 5 个提交表。
@@ -222,7 +222,7 @@ VRCX-jirai 把新功能挂到上游既有的一批注册点上。下表是"锚�
 
 **建立基础**：`isMergedView = _state.viewMode === 'merged'`（`accountHub.js:76`，初值 `'primary'` `:43`）；**唯一置 true** 的 `switchToMerged()` `:190-193`；其它模式 `:258/:266/:171-172`；会话对象 `accountSession.js:38`；聚合 `aggregatedView.js:24 mergeFriends`、`:200 lookupAggregatedFeed`（`stores/feed.js:162-168` 门控）。
 
-**VRCX-0 同类语义**：**无**（刻意不做）。只有「已保存账号 + 切换」：`src/services/accountSwitchService.ts`、`components/sidebar/friends-sidebar/AccountSwitcherPopover.tsx`、`features/auth/components/SavedAccountsCard.tsx`；`accountHub`/`aggregatedView`/`AccountSession` 在 `src/`、`crates/`、`src-tauri/` 零命中（仅 `docs/` 提及）；`docs/jirai-port/多账户进程隔离-RFC.md:3` 明写「**仅 RFC，不实现多账户产品**」，且 `:28` 把旧 V4 定性为「反例而非移植源」（`dbVars` 热切换、secondary HttpClient、手拼 UNION 均与进程隔离方案冲突）；`docs/jirai-feature-backlog.md:121-125` 条目 7 标「待独立设计」，其 `:204` 把「单个游戏日志源怎样绑定实际游戏账号」「合并视图重复事件如何去重」列为实施前才需拍板的产品语义。
+**VRCX-0 同类语义**：**无**（刻意不做）。只有「已保存账号 + 切换」：`src/services/accountSwitchService.ts`、`components/sidebar/friends-sidebar/AccountSwitcherPopover.tsx`、`features/auth/components/SavedAccountsCard.tsx`；`accountHub`/`aggregatedView`/`AccountSession` 在 `src/`、`crates/`、`src-tauri/` 零命中（仅 `docs/` 提及）；`docs/jirai-port/多账户进程隔离-RFC.md:3` 明写「**仅 RFC，不实现多账户产品**」，且 `:28` 把旧 V4 定性为「反例而非移植源」（`dbVars` 热切换、secondary HttpClient、手拼 UNION 均与进程隔离方案冲突）；`docs/jirai-port/jirai-feature-backlog.md:121-125` 条目 7 标「待独立设计」，其 `:204` 把「单个游戏日志源怎样绑定实际游戏账号」「合并视图重复事件如何去重」列为实施前才需拍板的产品语义。
 
 **⚠️ 可达性缺陷（本轮新发现，严重）**：`accountHub.js` 内有 **9 处 `require()`**（`:224/225/249/317/318/346/347/372/396`），在 Vite ESM 渲染进程里会抛 `require is not defined`，且**全部被 try/catch 静默吞掉**。其中 `:396` 位于 `initAccountHubWatcher()`，而 `setPrimary()` 的唯一调用点正是 `:400`。这意味着主账户可能从未注册进 `sessions`，连带 `hasSecondarySessions`、`allUserPrefixes`、`mergeFriends` 的 `$accountIds` 全部失效——多账户不只是"设计 Draft"，而是**运行链路本身可能是断的**。
 
@@ -236,7 +236,7 @@ VRCX-jirai 把新功能挂到上游既有的一批注册点上。下表是"锚�
 
 - **有的**：bio 全文检索存在于 **Feed 页**：`crates/persistence/src/feed/query.rs:300`（`display_name LIKE … OR bio LIKE … OR previous_bio LIKE …`），入口 `:460 feed_search_query`，前端 `repositories/feedRepository.ts:137` → `feedPersistenceRepository.searchFeedDatabase`（`:119`）。
 - **没有的**：全局快速搜索目录 `crates/application/src/social/quick_search_catalog.rs:111-121 QuickSearchQueryOutput` 共 **7 类**（`friends` / `own_avatars` / `favorite_avatars` / `own_worlds` / `favorite_worlds` / `own_groups` / `joined_groups`），**没有 bio 类别**；前端快速搜索 `components/sidebar/QuickSearchDialog.tsx`、`quick-search/quickSearchHistory.ts`（最近项为「最近打开的实体」）也无 bio 补充。
-  **缺口**：① 语义不同——jirai `searchBiosByContent` 用 `WHERE id IN (SELECT MAX(id) … GROUP BY user_id)` 只匹配**每人最新一条** Bio；VRCX-0 的 Feed 检索查**历史行（含 `previous_bio`）**，会让同一个人因多条历史重复出现；② 全局快速搜索无入口；③ **产品决策**：`README.zh-CN.md:122` 与 `docs/jirai-feature-backlog.md:95-105` 明确记录「用户 2026-10-02 决定暂不优化搜索，移出近期计划」，且 backlog `:99` 纠正了此前「历史 Bio 检索」的误读——旧版并未遍历全部旧版本 Bio。→ 这是**有意暂缓**，不是遗漏。
+  **缺口**：① 语义不同——jirai `searchBiosByContent` 用 `WHERE id IN (SELECT MAX(id) … GROUP BY user_id)` 只匹配**每人最新一条** Bio；VRCX-0 的 Feed 检索查**历史行（含 `previous_bio`）**，会让同一个人因多条历史重复出现；② 全局快速搜索无入口；③ **产品决策**：`README.zh-CN.md:122` 与 `docs/jirai-port/jirai-feature-backlog.md:95-105` 明确记录「用户 2026-10-02 决定暂不优化搜索，移出近期计划」，且 backlog `:99` 纠正了此前「历史 Bio 检索」的误读——旧版并未遍历全部旧版本 Bio。→ 这是**有意暂缓**，不是遗漏。
 
 > **v3 已更正**：v2 写「`feedRepository.ts:135`」实为 `:137`；「只有 friends/avatars/worlds/groups」实为 7 类（含 favorite 与 own/joined 分拆）。
 
@@ -267,13 +267,13 @@ VRCX-jirai 把新功能挂到上游既有的一批注册点上。下表是"锚�
 - **命令**：`commands/local/mutual_graph.rs:33 app__mutual_graph_history_get`；Rust 抓取侧 `application/src/social/mutual_graph_fetch/request.rs:173 deps.store.archive_observation(...)`、`outbound-adapters/src/mutual_graph.rs:21`。
 - **前端图**：`repositories/mutualGraphPersistenceRepository.ts:10/15/28/35/71/79/98`（`historicalLinks: Map<key, date>`，同一对取最新日期）→ `lib/mutual-friends/mutualFriendsGraphData.ts:68/114-127`（`historical: true` 边）→ `mutualFriendsSigmaGraph.ts:546-563`（历史边按 0.62 混色淡化、线宽 0.55）。
 - **用户对话框「共同好友」**：`components/dialogs/user-dialog/userDialogMutualHistory.ts:10 buildMutualHistoryRows`（46 行，由 `UserDialogDataTabs.tsx:113` 调用）——当前 API 确认的行 `$mutualConfirmed: true`、仅历史行 `$mutualConfirmed: false`，日期取 `$mutualObservedAt` / `link.date`。
-  **差异**：jirai 的「过期」是**相对该好友最近一次抓取的 1 天阈值**（灰/绿）；VRCX-0 改为**二值确认标记**（本次 API 是否仍确认该共同好友），不再有 1 天阈值。`docs/jirai-feature-backlog.md:205` 记录的用户已定语义「OLD 日期表示最后成功确认时间」与此一致，`:143-151 当前关系普通色、手动绿色、仅历史关系淡普通色` 也与渲染代码一致。**缺口**：未发现行为缺口；jirai 旧库里的 `_links_old` 数据因表名/结构相同，理论上可被直接读取（未做迁移实测，故不下结论）。
+  **差异**：jirai 的「过期」是**相对该好友最近一次抓取的 1 天阈值**（灰/绿）；VRCX-0 改为**二值确认标记**（本次 API 是否仍确认该共同好友），不再有 1 天阈值。`docs/jirai-port/jirai-feature-backlog.md:205` 记录的用户已定语义「OLD 日期表示最后成功确认时间」与此一致，`:143-151 当前关系普通色、手动绿色、仅历史关系淡普通色` 也与渲染代码一致。**缺口**：未发现行为缺口；jirai 旧库里的 `_links_old` 数据因表名/结构相同，理论上可被直接读取（未做迁移实测，故不下结论）。
 
 ---
 
 ## 3. 汇总矩阵
 
-> 「等价度」只衡量**代码与入口是否接通且有测试**，不含实机验收结论；VRCX-0 侧实机验收状态以 `docs/jirai-feature-backlog.md` 与 `docs/jirai-port/2026-10-13-实机验收与修复队列.md` 为准（该两份是 2026-10-13/16 的记录，合并后未见更新）。
+> 「等价度」只衡量**代码与入口是否接通且有测试**，不含实机验收结论；VRCX-0 侧实机验收状态以 `docs/jirai-port/jirai-feature-backlog.md` 与 `docs/jirai-port/2026-10-13-实机验收与修复队列.md` 为准（该两份是 2026-10-13/16 的记录，合并后未见更新）。
 
 | #      | 功能               | 根入口数                        | jirai 可达 | VRCX-0 等价度            | 结论（基准 `main` = `ea3142a47`，v3 回源码核实）                                                                                                                                                               |
 | ------ | ------------------ | ------------------------------- | ---------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -356,11 +356,11 @@ VRCX-jirai 把新功能挂到上游既有的一批注册点上。下表是"锚�
 
 ### 6.1 三仓状态
 
-| 仓库                         | 本地 HEAD   | 远程最新                                    | 本地工作区                | 判定                  |
-| ---------------------------- | ----------- | ------------------------------------------- | ------------------------- | --------------------- |
-| `VRCX-jirai`                 | `c7eaf00e`  | `master` = `c7eaf00e`                       | 干净                      | **无他人改动**        |
-| `VRCX-0-jirai`               | `3200bc3c7` | `port/legacy-audit-simple-ui` = `3200bc3c7` | 仅既有批注 + 本轮交付文档 | **无他人改动**        |
-| `reference/VRCX`（上游镜像） | `20fe6963`  | **`bfd91089`**                              | —                         | **上游前进 3 个提交** |
+| 仓库                         | 本地 HEAD   | 远程最新              | 本地工作区                | 判定                  |
+| ---------------------------- | ----------- | --------------------- | ------------------------- | --------------------- |
+| `VRCX-jirai`                 | `c7eaf00e`  | `master` = `c7eaf00e` | 干净                      | **无他人改动**        |
+| `VRCX-0-jirai`               | `3200bc3c7` | 历史取证快照          | 仅既有批注 + 本轮交付文档 | **无他人改动**        |
+| `reference/VRCX`（上游镜像） | `20fe6963`  | **`bfd91089`**        | —                         | **上游前进 3 个提交** |
 
 结论：**jirai 与 VRCX-0 两个工作仓库都没有被他人改动**，第 2–3 节的锚点与语义映射结论**保持有效**。真正的"他人改动"来自上游 `vrcx-team/VRCX`。
 
@@ -415,7 +415,7 @@ jirai 相对分叉点改动 145 个文件，上游本次改动 53 个文件，**
 
 ### 7.1 背景
 
-2026-11-16 完成全分支合并：5 个来源（`port/legacy-audit-simple-ui`、`codex/v2.28-jirai-port`、`bio-diff`、`sync/upstream-2026-11`、pc114514 的 WIP）合入 `main`，`main` 从 `0b8a63d61` 快进到 `ea3142a47`（+910 提交）。合并报告见 `reports/2026-11-16T2308Z-merge/README.md`。
+2026-11-16 五个来源合入 `main`，从 `0b8a63d61` 快进到 `ea3142a47`（+910 提交）。旧分支已删除，历史由 `archive/MIMI` 和 `archive/2026-11-16/*` 标签留底。
 
 第 2、3 节中的 VRCX-0 基准已随之更新为 `ea3142a47`。
 
@@ -450,7 +450,7 @@ jirai 相对分叉点改动 145 个文件，上游本次改动 53 个文件，**
 
 1. `RelationshipUserPicker`（原 `port` 线组件，`features/charts/components/RelationshipUserPicker.tsx`）在 `main` 上**无生产代码引用**（仅其自带测试引用），属死代码，可删或替换为 codex 选择器。
 2. `docs/jirai-port/旧版功能清单.md`：`main` 版第 3 行已加「历史来源审计，当前等价项是早期状态」横幅；`port` 分支（本工作目录）的副本无横幅且含用户未提交批注。表内「无等价项」类描述已过期（见第 4 节发现 6）。
-3. 旧分支未删除，以 `archive/2026-11-16/*` 五个存档 tag 为准。
+3. 旧分支已删除，历史由 `archive/MIMI` 和 `archive/2026-11-16/*` 标签留底。
 4. 版本号不可用于推断血缘（pc 构建副本 2.34.0、codex 线曾 2.31.0）。
 
 ---
@@ -516,7 +516,7 @@ jirai 相对分叉点改动 145 个文件，上游本次改动 53 个文件，**
 
 含义：「jirai 没跟进上游 `publicProfileRef`」不能笼统地说——**它只对被 GitHub 发布的 `c7eaf00e` 成立**。把 jirai 当蓝图时，若蓝图取自 pc114514 开发线，则 Bio 数据源一侧与 VRCX-0 同向；若取自 GitHub master，则 VRCX-0 比蓝图新。这是「以哪一版 jirai 为蓝图」没被钉死的一个具体后果。
 
-> **v3.1 更新（2026-11-18T00:53Z）**：此问题已有决议，见 `docs/jirai-port/计划/Rust重写路线/README.md` 第 1 节——**后续开发蓝图 = `c7eaf00e`；前期移植的历史对照 = `c8b8f744`（另一会话 `e7126849` 的结论，已被独立复核）；pc 开发线 `bd2f45f0` 不作蓝图**。本文第 2 节的 jirai 行号仍以 `c7eaf00e` 为准，与该决议一致。
+> **基线口径更新**：唯一差分参考基线为 `c7eaf00e`（`d97327d8..c7eaf00e`）；`c8b8f744` 仅为旧盘点截止点，不再作为历史对照基线。
 
 **文档里实际存在的唯一版本锚点**（v3 更正：此前记作「无任何版本约束」，不准确）：`README.zh-CN.md:85` 写明盘点范围「截至 `c8b8f744`」——即发布线内的提交 `c8b8f744`（2026-05-20，FuLuTang，「Update version from 2026.4.21 to 2026.5.20」）。`JIRAI_移植说明.md` 与 `docs/jirai-port/` 下计划文档中仍未发现对 jirai 提交的钉定。
 
@@ -582,8 +582,8 @@ jirai 相对分叉点改动 145 个文件，上游本次改动 53 个文件，**
 
 ---
 
-> **2026-11-18T04:15Z 基线口径更新：现统一以 GitHub VRCX-jirai 主分支 `refs/heads/master` @ `c7eaf00e`（相对上游 VRCX 的差分 `d97327d8..c7eaf00e`）为唯一差分参考基线，`c8b8f744` 不再作为「历史对照」基线。决议见 `docs/jirai-port/计划/Rust重写路线/README.md` 第 1.0 节。**本文 jirai 侧锚点本来就以 `c7eaf00e` 为准，无需重做；第 4 节「#12 不在盘点范围内」现应读作「旧盘点截止于 `c8b8f744` 所以漏了它」，#12 属于基线内的未完成项。
+> **2026-11-18T04:15Z 基线口径更新：现统一以 GitHub VRCX-jirai 主分支 `refs/heads/master` @ `c7eaf00e`（相对上游 VRCX 的差分 `d97327d8..c7eaf00e`）为唯一差分参考基线，`c8b8f744` 不再作为「历史对照」基线。**本文 jirai 侧锚点本来就以 `c7eaf00e` 为准，无需重做；第 4 节「#12 不在盘点范围内」现应读作「旧盘点截止于 `c8b8f744` 所以漏了它」，#12 属于基线内的未完成项。
 
-> **2026-11-18T04:43Z 补充：VRCX-0-jirai 侧基线冻结在 pc114514 的 `ea3142a47`**（`C:\Users\tangh\Documents\GitHub\VRCX-0-jirai`，`main`）。本文 VRCX-0 侧的文件与行号取证于同一提交，无需重做；它们**不适用于**本机旧工作目录 `3200bc3c7`。决议见 `docs/jirai-port/计划/Rust重写路线/README.md` 第 1.0b 节。
+> **2026-11-18T04:43Z 补充：VRCX-0-jirai 侧基线冻结在 pc114514 的 `ea3142a47`**（`C:\Users\tangh\Documents\GitHub\VRCX-0-jirai`，`main`）。本文 VRCX-0 侧的文件与行号取证于同一提交，无需重做；它们**不适用于**本机旧工作目录 `3200bc3c7`。
 
 > **2026-11-20 补充（MIMI 撤回，用户决定）**：#14 快速搜索 Bio、#7 自动跟随，以及 #17 快速搜索近期对象与前缀（M3、M4），曾在 MIMI 分支实现，后按用户决定（2026-11-20：「我之前说了不做的那些，就是不做了」）全部撤回，判定仍为原判定（#14 部分 / 产品暂缓，#7 有意不做，#17 不立项）；打开资料时的推测关联询问（M1，#3b）同时撤回。#6 在 MIMI 补了 Feed 页 Bio / 状态 diff 按 CJK 字切分（M2，提交 `0f3e02b0b`），#6 仍为完成。计数仍为 **11 / 2 / 3 / 1**（17 项）。撤回记录见 `reports/2026-11-20T1845Z-mimi-revert/README.md`。

@@ -5,6 +5,7 @@ import type {
 } from '@/platform/tauri/bindings';
 import '@/services/profileFetchExecutor';
 import '@/services/trackedNonfriendsRefreshExecutor';
+import '@/services/jiraiTrackedNonfriendsCoordinator';
 import '@/services/startupOnlineBackfillExecutor';
 import { normalizeVrchatEndpointKey } from '@/shared/vrchatEndpoint';
 import { useFavoriteStore } from '@/state/favoriteStore';

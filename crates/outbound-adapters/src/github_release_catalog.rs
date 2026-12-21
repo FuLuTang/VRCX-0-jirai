@@ -10,7 +10,7 @@ use vrcx_0_application::profile::{
 use vrcx_0_application_core::{Error, WebClient};
 use vrcx_0_contracts::external_api::{self, ExternalApiScope};
 
-const GITHUB_RELEASES_URL: &str = "https://api.github.com/repos/Map1en/VRCX-0/releases";
+const GITHUB_RELEASES_URL: &str = "https://api.github.com/repos/FuLuTang/VRCX-0-jirai/releases";
 
 pub struct GitHubReleaseCatalogAdapter {
     web: Arc<WebClient>,
@@ -114,7 +114,15 @@ fn parse_catalog_response(
 
 #[cfg(test)]
 mod tests {
-    use super::parse_catalog_response;
+    use super::{parse_catalog_response, GITHUB_RELEASES_URL};
+
+    #[test]
+    fn catalog_uses_fork_releases() {
+        assert_eq!(
+            GITHUB_RELEASES_URL,
+            "https://api.github.com/repos/FuLuTang/VRCX-0-jirai/releases"
+        );
+    }
 
     #[test]
     fn catalog_response_maps_github_json_to_application_releases() {

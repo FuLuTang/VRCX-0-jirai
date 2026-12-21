@@ -621,6 +621,22 @@ impl LocalDataRuntime {
         self.store.feed_rows_query(query)
     }
 
+    pub fn relationship_timeline_range(
+        &self,
+        user_id: String,
+        from: String,
+        to: String,
+        limit: i64,
+        cursor: Option<vrcx_0_contracts::feed::FeedCursorInput>,
+    ) -> Result<Vec<FeedRowOutput>> {
+        self.store
+            .relationship_timeline_range(user_id, from, to, limit, cursor)
+    }
+
+    pub fn relationship_timeline_bounds(&self, user_id: String) -> Result<Vec<Option<String>>> {
+        self.store.relationship_timeline_bounds(user_id)
+    }
+
     pub fn friend_log_current_list(&self, user_id: String) -> Result<Vec<FriendLogCurrentOutput>> {
         self.store.friend_log_current_list(user_id)
     }
@@ -769,6 +785,24 @@ impl LocalDataRuntime {
             &self.game_state_store(),
             &self.current_owner(),
             input,
+        )
+    }
+
+    pub fn jirai_pair_copresence(
+        &self,
+        left_id: String,
+        left_name: String,
+        right_id: String,
+        right_name: String,
+        feed_locations: Vec<String>,
+    ) -> Result<Value> {
+        self.store.jirai_pair_copresence(
+            &self.current_owner(),
+            left_id,
+            left_name,
+            right_id,
+            right_name,
+            feed_locations,
         )
     }
 
