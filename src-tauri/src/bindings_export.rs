@@ -377,6 +377,8 @@ pub fn builder() -> Builder<tauri::Wry> {
             commands::local::feed::app__feed_latest_query,
             commands::local::feed::app__feed_search_query,
             commands::local::feed::app__feed_rows_query,
+            commands::local::feed::app__relationship_timeline_range,
+            commands::local::feed::app__relationship_timeline_bounds,
             commands::local::game_log::app__game_log_entries_add,
             commands::local::game_log::app__game_log_import_select_files,
             commands::local::game_log::app__game_log_import,

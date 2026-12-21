@@ -249,15 +249,18 @@ export function buildRelationshipTimeline(
     resolveDisplayName: (userId: string, fallback: string) => string = (
         _userId,
         fallback
-    ) => fallback
+    ) => fallback,
+    bounds?: { firstDay: number; lastDay: number }
 ): RelationshipTimelineData {
-    if (!values.length) {
+    if (!values.length && !bounds) {
         return { labels: [], series: [] };
     }
 
     const normalizedBucketDays = Math.max(1, Math.floor(bucketDays));
-    const firstDay = Math.min(...values.map((value) => value.day));
-    const lastDay = Math.max(...values.map((value) => value.day));
+    const firstDay =
+        bounds?.firstDay ?? Math.min(...values.map((value) => value.day));
+    const lastDay =
+        bounds?.lastDay ?? Math.max(...values.map((value) => value.day));
     const bucketCount =
         Math.floor((lastDay - firstDay) / normalizedBucketDays) + 1;
     const buckets = Array.from(
@@ -268,6 +271,7 @@ export function buildRelationshipTimeline(
     for (const value of values) {
         const index = Math.floor((value.day - firstDay) / normalizedBucketDays);
         const bucket = buckets[index];
+        if (!bucket) continue;
         const previous = bucket.get(value.userId);
         bucket.set(value.userId, {
             displayName: previous?.displayName || value.displayName,
@@ -356,7 +360,8 @@ export function initialRelationshipTimelineZoom(bucketCount: number) {
         ? { start: 0, end: 100 }
         : {
               start:
-                  ((bucketCount - defaultVisibleBuckets) / bucketCount) * 100,
+                  ((bucketCount - defaultVisibleBuckets) / (bucketCount - 1)) *
+                  100,
               end: 100
           };
 }

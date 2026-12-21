@@ -15,8 +15,13 @@ import {
     PageToolbar
 } from '@/components/layout/PageScaffold';
 import { echarts } from '@/lib/echarts';
-import feedRepository from '@/repositories/feedRepository';
+import type { FeedRowOutput } from '@/platform/tauri/bindings';
+import {
+    timelineBounds,
+    timelineRange
+} from '@/repositories/jiraiRelationshipTimelineRepository';
 import { getResolvedThemeMode } from '@/services/themeService';
+import { DAY_MS } from '@/shared/constants/time';
 import { useFriendRosterStore } from '@/state/friendRosterStore';
 import { useRuntimeStore } from '@/state/runtimeStore';
 import { useShellStore } from '@/state/shellStore';
@@ -26,6 +31,11 @@ import { Label } from '@/ui/shadcn/label';
 import { Slider } from '@/ui/shadcn/slider';
 import { Spinner } from '@/ui/shadcn/spinner';
 
+import {
+    missingDayRanges,
+    TimelineDayCache,
+    visibleDays
+} from './jiraiTimelineCache';
 import {
     buildRelationshipDailyValues,
     buildRelationshipSessions,
@@ -75,7 +85,7 @@ function relationshipChartOption(
         color: COLORS,
         tooltip: {
             trigger: 'axis',
-            axisPointer: { type: 'line' },
+            axisPointer: { type: 'line', triggerEmphasis: false },
             formatter(params: unknown) {
                 if (!Array.isArray(params)) {
                     return '';
@@ -124,6 +134,7 @@ function relationshipChartOption(
         legend: {
             top: 0,
             type: 'scroll',
+            hoverLink: false,
             height: 64,
             data: data.series.map((series) => series.name)
         },
@@ -163,7 +174,8 @@ function relationshipChartOption(
             emphasis: { focus: 'series', areaStyle: { opacity: 0.95 } },
             blur: {
                 itemStyle: { opacity: 0.35 },
-                lineStyle: { opacity: 0.35 }
+                lineStyle: { opacity: 0.35 },
+                areaStyle: { opacity: 0.15 }
             },
             data: series.values
         })),
@@ -193,11 +205,15 @@ export function RelationshipTimelinePage() {
     const friendsById = useFriendRosterStore((state) => state.friendsById);
     const themeMode = useShellStore((state) => state.themeMode);
     const resolvedTheme = getResolvedThemeMode(themeMode);
-    const [rows, setRows] = useState<
-        Awaited<
-            ReturnType<typeof feedRepository.queryRelationshipTimelineHistory>
-        >
-    >([]);
+    const [rows, setRows] = useState<FeedRowOutput[]>([]);
+    const [bounds, setBounds] = useState<{
+        firstDay: number;
+        lastDay: number;
+    } | null>(null);
+    const [zoom, setZoom] = useState<{ start: number; end: number } | null>(
+        null
+    );
+    const cacheRef = useRef(new TimelineDayCache());
     const [status, setStatus] = useState<
         'idle' | 'loading' | 'ready' | 'error'
     >('idle');
@@ -228,40 +244,90 @@ export function RelationshipTimelinePage() {
     }, [friendsOnly, scale, showOthers, topCount]);
 
     useEffect(() => {
-        let active = true;
+        const cache = cacheRef.current;
+        cache.clear();
+        setRows([]);
+        setBounds(null);
+        setZoom(null);
+        zoomRef.current = null;
         if (!currentUserId) {
-            setRows([]);
             setStatus('idle');
-            return () => {
-                active = false;
-            };
+            return () => cache.clear();
         }
-
+        const request = cache.nextRequest();
         setStatus('loading');
-        void feedRepository
-            .queryRelationshipTimelineHistory(currentUserId)
-            .then((result) => {
-                if (active) {
-                    setRows(result);
+        void timelineBounds(currentUserId)
+            .then(([first, last]) => {
+                if (!cache.isCurrent(request)) return;
+                if (!first || !last) {
                     setStatus('ready');
-                }
-            })
-            .catch((error: unknown) => {
-                if (!active) {
                     return;
                 }
+                const firstDay = Math.floor(Date.parse(first) / DAY_MS);
+                const lastDay = Math.floor(Date.parse(last) / DAY_MS);
+                if (!Number.isFinite(firstDay) || !Number.isFinite(lastDay))
+                    throw new Error('Invalid timeline bounds');
+                setBounds({ firstDay, lastDay });
+            })
+            .catch((error: unknown) => {
+                if (!cache.isCurrent(request)) return;
                 console.error(
-                    '[RelationshipTimeline] Failed to load history',
+                    '[RelationshipTimeline] Failed to load bounds',
                     error
                 );
-                setRows([]);
                 setStatus('error');
             });
-
-        return () => {
-            active = false;
-        };
+        return () => cache.clear();
     }, [currentUserId, refreshVersion]);
+
+    useEffect(() => {
+        if (!currentUserId || !bounds) return;
+        const cache = cacheRef.current;
+        const count =
+            Math.floor((bounds.lastDay - bounds.firstDay) / settledBucketDays) +
+            1;
+        const selected = zoom || initialRelationshipTimelineZoom(count);
+        const range = visibleDays(
+            bounds.firstDay,
+            bounds.lastDay,
+            settledBucketDays,
+            selected.start,
+            selected.end
+        );
+        const missing = missingDayRanges(cache.loaded, range.from, range.to);
+        const request = cache.nextRequest();
+        if (!missing.length) {
+            setRows([...cache.rows.values()]);
+            setStatus('ready');
+            return;
+        }
+        setStatus('loading');
+        void (async () => {
+            for (const part of missing) {
+                const result = await timelineRange(
+                    currentUserId,
+                    part.from,
+                    part.to
+                );
+                if (!cache.isCurrent(request)) return;
+                cache.add(part, result);
+            }
+            if (cache.isCurrent(request)) {
+                setRows([...cache.rows.values()]);
+                setStatus('ready');
+            }
+        })().catch((error: unknown) => {
+            if (!cache.isCurrent(request)) return;
+            console.error(
+                '[RelationshipTimeline] Failed to load history',
+                error
+            );
+            setStatus('error');
+        });
+        return () => {
+            if (cache.isCurrent(request)) cache.nextRequest();
+        };
+    }, [currentUserId, bounds, settledBucketDays, zoom]);
 
     const timeline = useMemo(() => {
         const sessions = buildRelationshipSessions(rows).filter(
@@ -284,9 +350,11 @@ export function RelationshipTimelinePage() {
                         friendsById[userId]?.username ||
                         fallback ||
                         userId
-                )
+                ),
+            bounds ?? undefined
         );
     }, [
+        bounds,
         currentUserId,
         friendsById,
         rows,
@@ -319,12 +387,59 @@ export function RelationshipTimelinePage() {
                     start: range.start as number,
                     end: range.end as number
                 };
+                setZoom(zoomRef.current);
+            }
+        };
+        let highlighted: number | null = null;
+        const clearHighlight = () => {
+            if (highlighted !== null) {
+                chart.dispatchAction({
+                    type: 'downplay',
+                    seriesIndex: highlighted
+                });
+                highlighted = null;
+            }
+        };
+        const handleMouseOver = (event: {
+            componentType?: string;
+            seriesIndex?: number;
+        }) => {
+            if (
+                event.componentType !== 'series' ||
+                event.seriesIndex === undefined
+            ) {
+                return;
+            }
+            if (highlighted !== event.seriesIndex) {
+                clearHighlight();
+                highlighted = event.seriesIndex;
+                chart.dispatchAction({
+                    type: 'highlight',
+                    seriesIndex: highlighted
+                });
+            }
+        };
+        const handleMouseOut = (event: {
+            componentType?: string;
+            seriesIndex?: number;
+        }) => {
+            if (
+                event.componentType === 'series' &&
+                event.seriesIndex === highlighted
+            ) {
+                clearHighlight();
             }
         };
         chart.on('datazoom', handleZoom);
+        chart.on('mouseover', handleMouseOver);
+        chart.on('mouseout', handleMouseOut);
+        chart.on('globalout', clearHighlight);
 
         return () => {
             chart.off('datazoom', handleZoom);
+            chart.off('mouseover', handleMouseOver);
+            chart.off('mouseout', handleMouseOut);
+            chart.off('globalout', clearHighlight);
             resizeObserver.disconnect();
             chart.dispose();
             if (chartRef.current === chart) {
@@ -446,7 +561,7 @@ export function RelationshipTimelinePage() {
                     )}
                 />
                 {status === 'loading' ? (
-                    <div className="text-muted-foreground absolute inset-0 flex items-center justify-center gap-2 text-sm">
+                    <div className="text-muted-foreground pointer-events-none absolute top-4 right-4 flex items-center gap-2 text-sm">
                         <Spinner className="size-4" />
                         {t('common.loading')}
                     </div>

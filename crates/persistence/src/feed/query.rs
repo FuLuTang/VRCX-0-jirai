@@ -549,28 +549,28 @@ fn live_entries_within_page(
         .collect()
 }
 
-const FEED_GPS_SOURCE_RANK: i64 = 60;
-const FEED_ONLINE_OFFLINE_SOURCE_RANK: i64 = 50;
+pub(super) const FEED_GPS_SOURCE_RANK: i64 = 60;
+pub(super) const FEED_ONLINE_OFFLINE_SOURCE_RANK: i64 = 50;
 const FEED_STATUS_SOURCE_RANK: i64 = 40;
 const FEED_AVATAR_SOURCE_RANK: i64 = 30;
 const FEED_BIO_SOURCE_RANK: i64 = 20;
 
-const FEED_GPS_PROJECTION: &str = "id, 60 AS source_rank, created_at, user_id, display_name, 'GPS' AS type, location, world_name, previous_location, time, group_name, NULL AS status, NULL AS status_description, NULL AS previous_status, NULL AS previous_status_description, NULL AS bio, NULL AS previous_bio, NULL AS owner_id, NULL AS avatar_name, NULL AS current_avatar_image_url, NULL AS current_avatar_thumbnail_image_url, NULL AS previous_current_avatar_image_url, NULL AS previous_current_avatar_thumbnail_image_url";
+pub(super) const FEED_GPS_PROJECTION: &str = "id, 60 AS source_rank, created_at, user_id, display_name, 'GPS' AS type, location, world_name, previous_location, time, group_name, NULL AS status, NULL AS status_description, NULL AS previous_status, NULL AS previous_status_description, NULL AS bio, NULL AS previous_bio, NULL AS owner_id, NULL AS avatar_name, NULL AS current_avatar_image_url, NULL AS current_avatar_thumbnail_image_url, NULL AS previous_current_avatar_image_url, NULL AS previous_current_avatar_thumbnail_image_url";
 const FEED_STATUS_PROJECTION: &str = "id, 40 AS source_rank, created_at, user_id, display_name, 'Status' AS type, NULL AS location, NULL AS world_name, NULL AS previous_location, NULL AS time, NULL AS group_name, status, status_description, previous_status, previous_status_description, NULL AS bio, NULL AS previous_bio, NULL AS owner_id, NULL AS avatar_name, NULL AS current_avatar_image_url, NULL AS current_avatar_thumbnail_image_url, NULL AS previous_current_avatar_image_url, NULL AS previous_current_avatar_thumbnail_image_url";
 const FEED_BIO_PROJECTION: &str = "id, 20 AS source_rank, created_at, user_id, display_name, 'Bio' AS type, NULL AS location, NULL AS world_name, NULL AS previous_location, NULL AS time, NULL AS group_name, NULL AS status, NULL AS status_description, NULL AS previous_status, NULL AS previous_status_description, bio, previous_bio, NULL AS owner_id, NULL AS avatar_name, NULL AS current_avatar_image_url, NULL AS current_avatar_thumbnail_image_url, NULL AS previous_current_avatar_image_url, NULL AS previous_current_avatar_thumbnail_image_url";
 const FEED_AVATAR_PROJECTION: &str = "id, 30 AS source_rank, created_at, user_id, display_name, 'Avatar' AS type, NULL AS location, NULL AS world_name, NULL AS previous_location, NULL AS time, NULL AS group_name, NULL AS status, NULL AS status_description, NULL AS previous_status, NULL AS previous_status_description, NULL AS bio, NULL AS previous_bio, owner_id, avatar_name, current_avatar_image_url, current_avatar_thumbnail_image_url, previous_current_avatar_image_url, previous_current_avatar_thumbnail_image_url";
-const FEED_ONLINE_OFFLINE_PROJECTION: &str = "id, 50 AS source_rank, created_at, user_id, display_name, type, location, world_name, NULL AS previous_location, time, group_name, NULL AS status, NULL AS status_description, NULL AS previous_status, NULL AS previous_status_description, NULL AS bio, NULL AS previous_bio, NULL AS owner_id, NULL AS avatar_name, NULL AS current_avatar_image_url, NULL AS current_avatar_thumbnail_image_url, NULL AS previous_current_avatar_image_url, NULL AS previous_current_avatar_thumbnail_image_url";
+pub(super) const FEED_ONLINE_OFFLINE_PROJECTION: &str = "id, 50 AS source_rank, created_at, user_id, display_name, type, location, world_name, NULL AS previous_location, time, group_name, NULL AS status, NULL AS status_description, NULL AS previous_status, NULL AS previous_status_description, NULL AS bio, NULL AS previous_bio, NULL AS owner_id, NULL AS avatar_name, NULL AS current_avatar_image_url, NULL AS current_avatar_thumbnail_image_url, NULL AS previous_current_avatar_image_url, NULL AS previous_current_avatar_thumbnail_image_url";
 
-struct FeedSelectOptions<'a> {
-    source_rank: i64,
-    where_sql: &'a str,
-    cursor_source_rank: Option<i64>,
-    order_sql: &'a str,
-    created_at_expression: &'a str,
-    cursor_created_at_expression: &'a str,
+pub(super) struct FeedSelectOptions<'a> {
+    pub(super) source_rank: i64,
+    pub(super) where_sql: &'a str,
+    pub(super) cursor_source_rank: Option<i64>,
+    pub(super) order_sql: &'a str,
+    pub(super) created_at_expression: &'a str,
+    pub(super) cursor_created_at_expression: &'a str,
 }
 
-fn push_feed_select(
+pub(super) fn push_feed_select(
     selects: &mut Vec<String>,
     user_prefix: &str,
     table_suffix: &str,
@@ -631,7 +631,7 @@ fn value_opt_i64(value: Option<&Value>) -> Option<i64> {
     }
 }
 
-fn row_opt_string(row: &[Value], index: usize) -> Option<String> {
+pub(super) fn row_opt_string(row: &[Value], index: usize) -> Option<String> {
     value_opt_string(row.get(index))
 }
 
@@ -639,7 +639,7 @@ fn row_opt_i64(row: &[Value], index: usize) -> Option<i64> {
     value_opt_i64(row.get(index))
 }
 
-fn feed_row_from_unified_row(row: &[Value]) -> FeedRowOutput {
+pub(super) fn feed_row_from_unified_row(row: &[Value]) -> FeedRowOutput {
     FeedRowOutput {
         row_id: row_opt_i64(row, 0),
         source_rank: row_opt_i64(row, 1),
@@ -710,7 +710,7 @@ fn feed_filter_flags(filters: &[FeedFilter], include_profile: bool) -> FeedFilte
     flags
 }
 
-fn feed_base_columns() -> &'static str {
+pub(super) fn feed_base_columns() -> &'static str {
     "id, source_rank, created_at, user_id, display_name, type, location, world_name, previous_location, time, group_name, status, status_description, previous_status, previous_status_description, bio, previous_bio, owner_id, avatar_name, current_avatar_image_url, current_avatar_thumbnail_image_url, previous_current_avatar_image_url, previous_current_avatar_thumbnail_image_url"
 }
 
