@@ -38,6 +38,10 @@ async function applySavedThemeMode(): Promise<void> {
 }
 
 export async function syncCommunityThemeAppearanceControl(): Promise<void> {
+    if (localStorage.getItem('jirai-theme-enabled') === 'true') {
+        await setCommunityThemeAppearanceControl(true, undefined, 'dark');
+        return;
+    }
     const { enabled, installedTheme, localPreview } =
         useCommunityThemeStore.getState();
     const controlsThemeMode = communityThemeControlsThemeMode(
