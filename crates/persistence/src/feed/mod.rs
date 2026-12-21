@@ -6,6 +6,7 @@ mod write;
 
 pub use query::{
     feed_latest_query, feed_rows_query, feed_rows_query_interruptible, feed_search_query,
+    relationship_timeline_bounds, relationship_timeline_range,
 };
 pub use types::{
     FeedCursorInput, FeedFilter, FeedLatestQueryInput, FeedLiveEntryInput, FeedLiveQueryMatcher,
