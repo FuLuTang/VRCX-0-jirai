@@ -1673,6 +1673,25 @@ export const commands = {
             { query },
             options
         ),
+    appRelationshipTimelineRange: (
+        userId: string,
+        from: string,
+        to: string,
+        limit: number,
+        cursor: FeedCursorInput | null,
+        options?: InvokeOptions
+    ) =>
+        __TAURI_INVOKE<FeedRowOutput[]>(
+            'app__relationship_timeline_range',
+            { userId, from, to, limit, cursor },
+            options
+        ),
+    appRelationshipTimelineBounds: (userId: string, options?: InvokeOptions) =>
+        __TAURI_INVOKE<(string | null)[]>(
+            'app__relationship_timeline_bounds',
+            { userId },
+            options
+        ),
     appGameLogEntriesAdd: (
         kind: GameLogWriteKind,
         entries: JsonValue[],
@@ -1787,6 +1806,19 @@ export const commands = {
         __TAURI_INVOKE<ResolvedUserRow[]>(
             'app__seen_players_search',
             { nameQuery, limit },
+            options
+        ),
+    appJiraiPairCopresence: (
+        leftId: string,
+        leftName: string,
+        rightId: string,
+        rightName: string,
+        feedLocations: string[],
+        options?: InvokeOptions
+    ) =>
+        __TAURI_INVOKE<JsonValue>(
+            'app__jirai_pair_copresence',
+            { leftId, leftName, rightId, rightName, feedLocations },
             options
         ),
     appPlayerListCurrentSnapshot: (
