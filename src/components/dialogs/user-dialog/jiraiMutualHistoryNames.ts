@@ -33,9 +33,9 @@ export async function resolveMutualHistoryNames(
     const missing = unique.filter((id) => !names[id]);
     const cached = await userProfileRepository
         .getCachedUserProfiles(missing)
-        .catch(() => ({}));
+        .catch(() => null);
     for (const id of missing) {
-        const name = resolveDisplayNameCandidate(cached[id]?.displayName, id);
+        const name = resolveDisplayNameCandidate(cached?.[id]?.displayName, id);
         if (name) names[id] = name;
     }
     const remaining = missing.filter((id) => !names[id]);
