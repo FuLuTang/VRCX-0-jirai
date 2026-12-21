@@ -4,6 +4,7 @@
         "filter": "筛选已追踪陌生人",
         "count": "已追踪：{count} 人",
         "add_user": "追踪玩家",
+        "already_friend": "该玩家已经是你的好友，无法添加到非好友追踪名单。",
         "remove_user": "停止追踪",
         "confirm_remove": {
             "title": "停止追踪这名玩家？",

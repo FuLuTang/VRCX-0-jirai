@@ -39,6 +39,12 @@ vi.mock('@/state/trackedNonfriendsStore', () => ({
         select(mocks.tracked)
 }));
 vi.mock('@/services/dialogService', () => ({ openUserDialog: mocks.open }));
+vi.mock('@/services/jiraiTrackedNonfriendsCoordinator', () => ({
+    isCurrentFriend: vi.fn(() => false)
+}));
+vi.mock('@/services/jiraiTrackedNames', () => ({
+    refreshTrackedNames: vi.fn()
+}));
 vi.mock('@/state/modalStore', () => ({
     useModalStore: <T,>(
         selector: (state: { confirm: typeof mocks.confirm }) => T

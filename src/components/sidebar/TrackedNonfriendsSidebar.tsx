@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import { useKnownUserFacts } from '@/lib/useKnownUser';
 import { openUserDialog } from '@/services/dialogService';
+import { refreshTrackedNames } from '@/services/jiraiTrackedNames';
+import { isCurrentFriend } from '@/services/jiraiTrackedNonfriendsCoordinator';
 import { useModalStore } from '@/state/modalStore';
 import { useRuntimeStore } from '@/state/runtimeStore';
 import { useTrackedNonfriendsStore } from '@/state/trackedNonfriendsStore';
@@ -40,6 +42,20 @@ export function TrackedNonfriendsSidebar({
     );
     const knownUsers = useKnownUserFacts(trackedUserIds);
     const [userId, setUserId] = useState('');
+    const [friendError, setFriendError] = useState(false);
+
+    useEffect(() => {
+        if (
+            accountId &&
+            currentUserId === accountId &&
+            loadStatus === 'ready'
+        ) {
+            refreshTrackedNames(
+                accountId,
+                entries.map((entry) => entry.userId)
+            );
+        }
+    }, [accountId, currentUserId, loadStatus, entries]);
 
     useEffect(() => {
         if (accountId) {
@@ -91,6 +107,11 @@ export function TrackedNonfriendsSidebar({
         if (!accountId || !normalizedUserId) {
             return;
         }
+        if (isCurrentFriend(accountId, normalizedUserId)) {
+            setFriendError(true);
+            return;
+        }
+        setFriendError(false);
         if (await add(accountId, normalizedUserId)) {
             setUserId('');
         }
@@ -140,6 +161,13 @@ export function TrackedNonfriendsSidebar({
                     <PlusIcon />
                 </Button>
             </div>
+            {friendError ? (
+                <p role="alert">
+                    {t('tracked_nonfriends.already_friend', {
+                        defaultValue: 'This user is already your friend.'
+                    })}
+                </p>
+            ) : null}
             {loadStatus === 'loading' ? (
                 <p className="text-muted-foreground px-2 text-sm">
                     {t('common.loading')}
