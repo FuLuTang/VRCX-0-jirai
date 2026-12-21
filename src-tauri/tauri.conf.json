@@ -34,7 +34,7 @@
             {
                 "label": "main",
                 "create": false,
-                "dragDropEnabled": false,
+                "dragDropEnabled": true,
                 "title": "VRCX-0-jirai",
                 "width": 1024,
                 "height": 768,
