@@ -2,6 +2,7 @@ import { create } from 'zustand';
 
 import type { TrackedNonfriend } from '@/repositories/trackedNonfriendsRepository';
 import trackedNonfriendsRepository from '@/repositories/trackedNonfriendsRepository';
+import { useFriendRosterStore } from '@/state/friendRosterStore';
 import { useMutualGraphRevisionStore } from '@/state/mutualGraphRevisionStore';
 
 export type TrackedNonfriendsLoadStatus =
@@ -84,7 +85,13 @@ export const useTrackedNonfriendsStore = create<TrackedNonfriendsState>(
             }
         },
         async add(accountId, userId, displayName = '') {
-            if (!sameAccount(get(), accountId)) {
+            const roster = useFriendRosterStore.getState();
+            if (
+                !sameAccount(get(), accountId) ||
+                (roster.currentUserId === normalize(accountId) &&
+                    roster.loadStatus === 'ready' &&
+                    roster.friendsById[normalize(userId)])
+            ) {
                 return false;
             }
             const added = await trackedNonfriendsRepository.add(accountId, {
