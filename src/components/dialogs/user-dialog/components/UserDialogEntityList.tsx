@@ -27,6 +27,7 @@ import {
     userRowSubtitle,
     worldOccupantCount
 } from '../userDialogRows';
+import { JiraiVisibleHistoryName } from './JiraiVisibleHistoryName';
 import { rowImage, type UserDialogEntityKind } from './userDialogEntityImages';
 import { EntityListState } from './UserDialogEntityListState';
 import { openRow } from './userDialogEntityNavigation';
@@ -42,6 +43,7 @@ export function EntityList({
     error = '',
     instanceLocation = '',
     showInstanceDuration = false,
+    resolveVisibleHistoryNames = false,
     groupMarkers
 }: {
     rows: readonly EntityRecord[];
@@ -50,6 +52,7 @@ export function EntityList({
     error?: string;
     instanceLocation?: string;
     showInstanceDuration?: boolean;
+    resolveVisibleHistoryNames?: boolean;
     groupMarkers?: UserGroupCardMarkers;
 }) {
     const { t } = useTranslation();
@@ -161,54 +164,67 @@ export function EntityList({
                         </span>
                     ) : undefined;
                     return (
-                        <UserListItem
+                        <JiraiVisibleHistoryName
                             key={rowKey}
-                            userId={userId}
-                            seed={row}
-                            disabled={undisclosedMutualFriend}
-                            imageUrl={image}
-                            statusDotClassName={dotClassName}
-                            displayName={label || '\u2014'}
-                            namePrefix={
-                                isInstanceCreator ? (
-                                    <HintTooltip
-                                        label={t(
-                                            'dialog.user.info.instance_creator'
-                                        )}
-                                    >
-                                        <span
-                                            role="img"
-                                            className="inline-flex shrink-0"
+                            id={userId}
+                            enabled={
+                                resolveVisibleHistoryNames &&
+                                row.$mutualConfirmed === false &&
+                                label === userId
+                            }
+                        >
+                            <UserListItem
+                                userId={userId}
+                                seed={row}
+                                disabled={undisclosedMutualFriend}
+                                imageUrl={image}
+                                statusDotClassName={dotClassName}
+                                displayName={label || '\u2014'}
+                                namePrefix={
+                                    isInstanceCreator ? (
+                                        <HintTooltip
+                                            label={t(
+                                                'dialog.user.info.instance_creator'
+                                            )}
                                         >
-                                            <CrownIcon className="text-muted-foreground size-3.5 shrink-0" />
-                                        </span>
-                                    </HintTooltip>
-                                ) : undefined
-                            }
-                            nameStyle={
-                                userColour ? { color: userColour } : undefined
-                            }
-                            subline={
-                                mutualSubline ??
-                                (isInstanceCreator ? (
-                                    t('dialog.user.info.instance_creator')
-                                ) : showInstanceDuration || isTraveling ? (
-                                    <FriendLocationTimer
-                                        userId={userId}
-                                        location={timerLocation}
-                                        traveling={isTraveling}
-                                        fallback={timerFallback || undefined}
-                                    />
-                                ) : (
-                                    subtitle || undefined
-                                ))
-                            }
-                            onOpen={
-                                undisclosedMutualFriend
-                                    ? undefined
-                                    : () => openRow(row, kind)
-                            }
-                        />
+                                            <span
+                                                role="img"
+                                                className="inline-flex shrink-0"
+                                            >
+                                                <CrownIcon className="text-muted-foreground size-3.5 shrink-0" />
+                                            </span>
+                                        </HintTooltip>
+                                    ) : undefined
+                                }
+                                nameStyle={
+                                    userColour
+                                        ? { color: userColour }
+                                        : undefined
+                                }
+                                subline={
+                                    mutualSubline ??
+                                    (isInstanceCreator ? (
+                                        t('dialog.user.info.instance_creator')
+                                    ) : showInstanceDuration || isTraveling ? (
+                                        <FriendLocationTimer
+                                            userId={userId}
+                                            location={timerLocation}
+                                            traveling={isTraveling}
+                                            fallback={
+                                                timerFallback || undefined
+                                            }
+                                        />
+                                    ) : (
+                                        subtitle || undefined
+                                    ))
+                                }
+                                onOpen={
+                                    undisclosedMutualFriend
+                                        ? undefined
+                                        : () => openRow(row, kind)
+                                }
+                            />
+                        </JiraiVisibleHistoryName>
                     );
                 }
 
