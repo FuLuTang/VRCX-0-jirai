@@ -2528,7 +2528,7 @@
                 "swap_friends": "交换好友",
                 "total_coexistence_time": "共存总时长",
                 "instance_count": "共同在场次数",
-                "no_friend_selected": "请选择两位好友以查看共同在场记录",
+                "no_friend_selected": "请先选择两个人以查看共同在场记录",
                 "show_self_presence": "显示自己是否在场",
                 "self_present": "在场",
                 "self_not_present": "缺席",
@@ -8603,8 +8603,11 @@
     },
     "jirai": {
         "two_person_relationship": {
-            "select_player_a": "选择玩家 A / 输入 usr_ ID 后回车",
-            "select_player_b": "选择玩家 B / 输入 usr_ ID 后回车"
+            "select_player_a": "选择玩家 A",
+            "select_player_b": "选择玩家 B",
+            "search_hint": "可以输入名字或 UID",
+            "self_unknown": "不确定",
+            "name_match": "按名字匹配"
         },
         "relationship_recommendations": {
             "title": "或许是好友",

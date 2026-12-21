@@ -8,6 +8,9 @@ const mocks = vi.hoisted(() => ({
     runtime: { auth: { currentUserId: 'usr_owner' } },
     roster: { friendsById: {} as Record<string, unknown> },
     tracked: { currentUserId: 'usr_owner', entries: [] as unknown[] },
+    profile: vi.fn().mockRejectedValue(new Error('unavailable')),
+    seen: vi.fn().mockResolvedValue([]),
+    pair: vi.fn().mockResolvedValue({ rows: [], locations: [] }),
     query: vi.fn()
 }));
 
@@ -32,7 +35,22 @@ vi.mock('@/state/trackedNonfriendsStore', () => ({
 vi.mock('@/repositories/feedRepository', () => ({
     default: { queryFeedUserHistory: mocks.query }
 }));
-vi.mock('@/platform/tauri/bindings', () => ({ commands: {} }));
+vi.mock('@/platform/tauri/bindings', () => ({
+    commands: {
+        appSeenPlayersSearch: mocks.seen,
+        appGameLogQuery: vi
+            .fn()
+            .mockImplementation(async (q) => ({ kind: q.kind, value: [] }))
+    }
+}));
+vi.mock('@/repositories/userProfileRepository', () => ({
+    default: {
+        getUserProfile: mocks.profile
+    }
+}));
+vi.mock('@tauri-apps/api/core', () => ({
+    invoke: mocks.pair
+}));
 vi.mock('@/services/dialogService', () => ({ openWorldDialog: vi.fn() }));
 vi.mock('@/components/Location', () => ({ Location: () => null }));
 vi.mock('@/ui/shadcn/tooltip', () => ({
@@ -60,20 +78,42 @@ describe('two-person local-history selection', () => {
         ];
     });
     afterEach(cleanup);
-
-    it('deduplicates friends and tracked players, and excludes the other selection', async () => {
+    it('passes names from seen players and UID previews to the pair query', async () => {
+        mocks.profile
+            .mockClear()
+            .mockResolvedValueOnce({ displayName: 'Visitor' });
+        mocks.seen.mockResolvedValueOnce([
+            { userId: friendId, displayName: 'Friend' },
+            { userId: 'usr_local', displayName: 'Friendly' }
+        ]);
         render(<TwoPersonRelationshipPage />);
+        const [left, right] = screen.getAllByRole('combobox');
+        await userEvent.type(left, 'Fri');
+        const local = await screen.findByRole('option', { name: 'Friendly' });
+        expect(screen.getAllByRole('option')).toHaveLength(2);
+        await userEvent.click(local);
+        await userEvent.type(right, directId);
+        const visitor = await screen.findByRole('option', { name: 'Visitor' });
+        await userEvent.click(visitor);
         await waitFor(() =>
-            expect(mocks.query).toHaveBeenCalledWith(
+            expect(mocks.pair).toHaveBeenCalledWith(
+                'app__jirai_pair_copresence',
                 expect.objectContaining({
-                    userId: 'usr_owner',
-                    targetUserId: trackedId
+                    leftName: 'Friendly',
+                    rightName: 'Visitor'
                 })
             )
         );
+        expect(mocks.profile).toHaveBeenCalledTimes(1);
+    });
+
+    it('deduplicates friends and tracked players, and excludes the other selection', async () => {
+        render(<TwoPersonRelationshipPage />);
         const [left, right] = screen.getAllByRole('combobox');
-        expect((left as HTMLInputElement).value).toBe('Friend');
-        expect((right as HTMLInputElement).value).toBe('Tracked');
+        expect((left as HTMLInputElement).value).toBe('');
+        expect((right as HTMLInputElement).value).toBe('');
+        expect(mocks.query).not.toHaveBeenCalled();
+        await userEvent.type(right, `${trackedId}{Enter}`);
         await userEvent.click(left.parentElement!.querySelector('button')!);
         await waitFor(() =>
             expect(screen.getAllByRole('option')).toHaveLength(1)
@@ -83,11 +123,10 @@ describe('two-person local-history selection', () => {
 
     it('keeps an entered ID through roster changes and empty candidates, querying only this account history', async () => {
         const page = render(<TwoPersonRelationshipPage />);
-        const left = screen.getAllByRole('combobox')[0];
+        const [left, right] = screen.getAllByRole('combobox');
+        await userEvent.type(right, `${trackedId}{Enter}`);
         await userEvent.clear(left);
         await userEvent.type(left, ` ${directId} `);
-        await userEvent.keyboard('{ArrowDown}');
-        expect(left.getAttribute('aria-activedescendant')).toBeTruthy();
         await userEvent.keyboard('{Enter}');
         await waitFor(() =>
             expect(mocks.query).toHaveBeenCalledWith({
@@ -106,7 +145,7 @@ describe('two-person local-history selection', () => {
         expect((left as HTMLInputElement).value).toBe(directId);
         expect(
             (screen.getAllByRole('combobox')[1] as HTMLInputElement).value
-        ).toBe(trackedId);
+        ).toBe('Tracked');
         expect(
             mocks.query.mock.calls.every(
                 ([query]) => query.userId === 'usr_owner'
@@ -118,6 +157,7 @@ describe('two-person local-history selection', () => {
         mocks.tracked.currentUserId = 'usr_other';
         render(<TwoPersonRelationshipPage />);
         const [left, right] = screen.getAllByRole('combobox');
+        await userEvent.type(left, `${friendId}{Enter}`);
         expect((right as HTMLInputElement).value).toBe('');
         await userEvent.type(right, 'usr_not-a-uuid{Enter}');
         await userEvent.clear(right);

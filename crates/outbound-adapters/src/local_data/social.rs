@@ -14,6 +14,26 @@ use super::LocalDataStore;
 use crate::Result;
 
 impl LocalDataStore {
+    pub fn jirai_pair_copresence(
+        &self,
+        owner: &OwnerId,
+        left_id: String,
+        left_name: String,
+        right_id: String,
+        right_name: String,
+        feed_locations: Vec<String>,
+    ) -> Result<serde_json::Value> {
+        Ok(vrcx_0_persistence::jirai_pair_copresence::query(
+            self.db.as_ref(),
+            owner,
+            &left_id,
+            &left_name,
+            &right_id,
+            &right_name,
+            &feed_locations,
+        )?)
+    }
+
     pub fn friend_log_current_list(&self, user_id: String) -> Result<Vec<FriendLogCurrentOutput>> {
         Ok(vrcx_0_persistence::friends::friend_log_current_list(
             self.db.as_ref(),

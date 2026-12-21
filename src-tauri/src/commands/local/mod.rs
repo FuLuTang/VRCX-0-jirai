@@ -8,6 +8,7 @@ pub mod feed;
 pub mod files;
 pub mod friends;
 pub mod game_log;
+pub mod jirai_pair;
 pub mod local_moderation;
 pub mod local_player_moderations;
 pub mod memos;

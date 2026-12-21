@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { invoke } from '@tauri-apps/api/core';
 import {
     ArrowLeftRightIcon,
     ClockIcon,
@@ -15,7 +16,9 @@ import { Location } from '@/components/Location';
 import { formatDateTime, timeToText } from '@/lib/dateTime';
 import { commands } from '@/platform/tauri/bindings';
 import feedRepository from '@/repositories/feedRepository';
+import userProfileRepository from '@/repositories/userProfileRepository';
 import { openWorldDialog } from '@/services/dialogService';
+import { userImage } from '@/services/entityMediaService';
 import { isUserId } from '@/shared/constants/vrchatIds';
 import { parseLocation } from '@/shared/utils/location';
 import { useFriendRosterStore } from '@/state/friendRosterStore';
@@ -38,10 +41,20 @@ import { Switch } from '@/ui/shadcn/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/shadcn/tooltip';
 
 import {
+    logSpans,
+    logOverlaps,
+    mergePairOverlaps,
+    locationSpans,
+    selfPresence
+} from './jiraiPairCopresence';
+import {
     observedJoinOrder,
     observedPeakPlayerCount
 } from './relationship-recommendations/relationshipEvidence';
-import { buildRelationshipSessions } from './relationshipHistory';
+import {
+    buildRelationshipSessions,
+    findRelationshipOverlaps
+} from './relationshipHistory';
 
 function buildFriendOptions(friendsById, trackedEntries) {
     const options = new Map();
@@ -63,33 +76,112 @@ function buildFriendOptions(friendsById, trackedEntries) {
     );
 }
 
+function createLookup() {
+    const requests = new Map();
+    return (id) => {
+        if (!requests.has(id))
+            requests.set(
+                id,
+                userProfileRepository
+                    .getUserProfile({ userId: id })
+                    .then((profile) => ({
+                        id,
+                        label: profile.displayName || id,
+                        image: userImage(profile, 128)
+                    }))
+                    .catch(() => {
+                        requests.delete(id);
+                        return null;
+                    })
+            );
+        return requests.get(id);
+    };
+}
+
 function RelationshipPlayerSelect({
     options,
     value,
+    selectedLabel,
     excludedId,
     placeholder,
-    onSelect
+    onSelect,
+    lookup
 }) {
-    const items = useMemo(() => {
-        const ids = options
-            .filter((option) => option.id !== excludedId)
-            .map((option) => option.id);
-        if (value && !ids.includes(value)) ids.push(value);
-        return ids;
-    }, [options, value, excludedId]);
+    const [input, setInput] = useState(selectedLabel);
+    const [found, setFound] = useState([]);
+    const [profile, setProfile] = useState(null);
+    useEffect(() => setInput(selectedLabel), [selectedLabel]);
+    const query = input === selectedLabel && value ? '' : input.trim();
+    useEffect(() => {
+        let active = true;
+        setFound([]);
+        setProfile(null);
+        if (!query) return;
+        const timer = setTimeout(() => {
+            const id = query.toLowerCase();
+            if (isUserId(id)) {
+                if (id !== excludedId)
+                    lookup(id).then((person) => {
+                        if (active) setProfile(person);
+                    });
+                return;
+            }
+            commands
+                .appSeenPlayersSearch(query, 50)
+                .then((rows) => {
+                    if (active)
+                        setFound(
+                            rows.map((row) => ({
+                                id: row.userId,
+                                label:
+                                    row.displayName ||
+                                    row.matchedName ||
+                                    row.userId
+                            }))
+                        );
+                })
+                .catch(() => {});
+        }, 250);
+        return () => {
+            active = false;
+            clearTimeout(timer);
+        };
+    }, [query, excludedId, lookup]);
+    const choices = useMemo(() => {
+        const q = query.toLowerCase();
+        const merged = new Map();
+        for (const option of options)
+            if (
+                option.label.toLowerCase().includes(q) ||
+                option.id.toLowerCase().includes(q)
+            )
+                merged.set(option.id, option);
+        for (const option of found)
+            if (option.id && !merged.has(option.id))
+                merged.set(option.id, option);
+        if (profile) merged.set(profile.id, profile);
+        merged.delete(excludedId);
+        return merged;
+    }, [options, query, found, profile, excludedId]);
+    const items = useMemo(() => [...choices.keys()], [choices]);
     const label = useCallback(
-        (id) => options.find((option) => option.id === id)?.label || id,
-        [options]
+        (id) => choices.get(id)?.label || (id === value ? selectedLabel : id),
+        [choices, value, selectedLabel]
     );
-
     return (
         <Combobox
             items={items}
-            value={value || null}
             filter={null}
+            value={value || null}
             itemToStringLabel={label}
+            inputValue={input}
+            onInputValueChange={(text, details) => {
+                setInput(text);
+                if (!text && value && details.reason === 'input-change')
+                    onSelect('', '');
+            }}
             onValueChange={(id) => {
-                if (id) onSelect(id);
+                if (id) onSelect(id, label(id));
             }}
         >
             <ComboboxInput
@@ -101,7 +193,7 @@ function RelationshipPlayerSelect({
                     if (event.key === 'Enter' && isUserId(id)) {
                         event.preventDefault();
                         event.preventBaseUIHandler();
-                        if (id !== excludedId) onSelect(id);
+                        if (id !== excludedId) onSelect(id, label(id));
                     }
                 }}
             />
@@ -109,7 +201,14 @@ function RelationshipPlayerSelect({
                 <ComboboxList>
                     {(id) => (
                         <ComboboxItem key={id} value={id}>
-                            {label(id)}
+                            {choices.get(id)?.image ? (
+                                <img
+                                    alt=""
+                                    className="mr-2 size-6 rounded-full"
+                                    src={choices.get(id).image}
+                                />
+                            ) : null}
+                            <span className="truncate">{label(id)}</span>
                         </ComboboxItem>
                     )}
                 </ComboboxList>
@@ -117,75 +216,8 @@ function RelationshipPlayerSelect({
         </Combobox>
     );
 }
-
-function buildSessions(rows, userId, label) {
-    return buildRelationshipSessions(rows)
-        .filter((session) => session.userId === userId)
-        .map((session) => ({ ...session, label }))
-        .sort((left, right) => left.startMs - right.startMs);
-}
-
-function getOverlapRows(leftSessions, rightSessions) {
-    const overlapRows = [];
-
-    for (const left of leftSessions) {
-        for (const right of rightSessions) {
-            if (left.location !== right.location) {
-                continue;
-            }
-
-            const startMs = Math.max(left.startMs, right.startMs);
-            const endMs = Math.min(left.endMs, right.endMs);
-            if (endMs <= startMs) {
-                continue;
-            }
-
-            overlapRows.push({
-                location: left.location,
-                worldName: left.worldName || right.worldName || '',
-                startMs,
-                endMs,
-                overlapMs: endMs - startMs,
-                leftStartMs: left.startMs,
-                leftEndMs: left.endMs,
-                rightStartMs: right.startMs,
-                rightEndMs: right.endMs
-            });
-        }
-    }
-
-    return overlapRows.sort((left, right) => right.overlapMs - left.overlapMs);
-}
-
-function buildSelfSessions(rows, userId) {
-    return buildRelationshipSessions(rows)
-        .filter((session) => session.userId === userId)
-        .map(({ location, startMs, endMs }) => ({ location, startMs, endMs }));
-}
-
-function isSelfPresent(
-    selfSessionsByLocation,
-    location,
-    overlapStart,
-    overlapEnd
-) {
-    const sessions = selfSessionsByLocation[location];
-    if (!sessions?.length) return false;
-    for (const session of sessions) {
-        if (session.startMs < overlapEnd && session.endMs > overlapStart) {
-            return true;
-        }
-    }
-    return false;
-}
-
 function groupOverlapsByLocation(overlapRows, selfSessions) {
     const grouped = new Map();
-
-    const selfSessionsByLocation = {};
-    for (const session of selfSessions) {
-        (selfSessionsByLocation[session.location] ??= []).push(session);
-    }
 
     for (const row of overlapRows) {
         const key = row.location;
@@ -195,40 +227,36 @@ function groupOverlapsByLocation(overlapRows, selfSessions) {
                 worldName: row.worldName,
                 coexistenceTime: 0,
                 joinLeavesCount: 0,
-                earliestStartMs: Infinity,
+
                 latestStartMs: 0,
-                firstLeftJoinMs: row.leftStartMs,
-                firstRightJoinMs: row.rightStartMs
+
+                evidenceRow: row,
+                nameMatched: false
             });
         }
 
         const item = grouped.get(key);
         item.coexistenceTime += row.overlapMs;
         item.joinLeavesCount += 1;
-        item.earliestStartMs = Math.min(item.earliestStartMs, row.startMs);
+
         if (row.startMs > item.latestStartMs) {
             item.latestStartMs = row.startMs;
         }
-        if (row.leftStartMs < item.firstLeftJoinMs) {
-            item.firstLeftJoinMs = row.leftStartMs;
-        }
-        if (row.rightStartMs < item.firstRightJoinMs) {
-            item.firstRightJoinMs = row.rightStartMs;
-        }
+        if (row.startMs >= item.evidenceRow.startMs) item.evidenceRow = row;
+        item.nameMatched ||= Boolean(row.nameMatched);
     }
 
     const results = [];
     for (const item of grouped.values()) {
         const initiator = observedJoinOrder(
-            item.firstLeftJoinMs,
-            item.firstRightJoinMs
+            item.evidenceRow.leftStartMs,
+            item.evidenceRow.rightStartMs
         );
 
-        const selfPresent = isSelfPresent(
-            selfSessionsByLocation,
-            item.location,
-            item.earliestStartMs,
-            item.earliestStartMs + 60000
+        const selfPresent = selfPresence(
+            item.evidenceRow,
+            selfSessions.spans,
+            selfSessions.loaded
         );
 
         const parsed = parseLocation(item.location);
@@ -239,6 +267,7 @@ function groupOverlapsByLocation(overlapRows, selfSessions) {
             worldName: item.worldName,
             coexistenceTime: item.coexistenceTime,
             joinLeavesCount: item.joinLeavesCount,
+            latestStartMs: item.latestStartMs,
             formattedDate: formatDateTime(item.latestStartMs, {
                 year: 'numeric',
                 month: '2-digit',
@@ -248,6 +277,7 @@ function groupOverlapsByLocation(overlapRows, selfSessions) {
             }),
             initiator,
             selfPresent,
+            nameMatched: item.nameMatched,
             instanceCreatorId
         });
     }
@@ -277,12 +307,39 @@ export function TwoPersonRelationshipPage() {
         [friendsById, trackedEntries, trackedAccountId, currentUserId]
     );
 
+    const [selectedNames, setSelectedNames] = useState({});
     const [leftUserId, setLeftUserId] = useState('');
     const [rightUserId, setRightUserId] = useState('');
+    const [lookup] = useState(createLookup);
+    const resolveLabel = (id) =>
+        friendOptions.find((option) => option.id === id)?.label ||
+        selectedNames[id] ||
+        id;
+    const leftLabel = resolveLabel(leftUserId),
+        rightLabel = resolveLabel(rightUserId);
+    useEffect(() => {
+        let active = true;
+        for (const id of [leftUserId, rightUserId])
+            if (id && selectedNames[id] === id)
+                lookup(id).then((person) => {
+                    if (active && person && person.label !== id)
+                        setSelectedNames((old) => ({
+                            ...old,
+                            [id]: person.label
+                        }));
+                });
+        return () => {
+            active = false;
+        };
+    }, [leftUserId, rightUserId, selectedNames, lookup]);
     const [status, setStatus] = useState('idle');
     const [detail, setDetail] = useState('');
     const [overlapRows, setOverlapRows] = useState([]);
-    const [selfSessions, setSelfSessions] = useState([]);
+    const [selfSessions, setSelfSessions] = useState({
+        spans: [],
+        loaded: false
+    });
+    const [revision, refresh] = useState(0);
     const [showSelfPresence, setShowSelfPresence] = useState(false);
     const [peakCounts, setPeakCounts] = useState(new Map());
 
@@ -320,18 +377,6 @@ export function TwoPersonRelationshipPage() {
     }, [currentUserId, overlapRows]);
 
     useEffect(() => {
-        const nextLeft =
-            leftUserId ||
-            friendOptions.find((friend) => friend.id !== rightUserId)?.id ||
-            '';
-        if (!leftUserId) setLeftUserId(nextLeft);
-        if (!rightUserId)
-            setRightUserId(
-                friendOptions.find((friend) => friend.id !== nextLeft)?.id || ''
-            );
-    }, [friendOptions, leftUserId, rightUserId]);
-
-    useEffect(() => {
         let active = true;
 
         if (
@@ -342,7 +387,7 @@ export function TwoPersonRelationshipPage() {
         ) {
             setStatus('idle');
             setOverlapRows([]);
-            setSelfSessions([]);
+            setSelfSessions({ spans: [], loaded: false });
             setDetail('');
             return () => {
                 active = false;
@@ -352,63 +397,70 @@ export function TwoPersonRelationshipPage() {
         setStatus('running');
         setDetail(t('view.charts.two_person_relationship.status.loading'));
 
-        const queries = [
-            feedRepository.queryFeedUserHistory({
-                userId: currentUserId,
-                targetUserId: leftUserId,
-                types: ['GPS', 'Offline'],
-                maxEntries: 50000
-            }),
-            feedRepository.queryFeedUserHistory({
-                userId: currentUserId,
-                targetUserId: rightUserId,
-                types: ['GPS', 'Offline'],
-                maxEntries: 50000
-            })
-        ];
-
-        Promise.all(queries)
-            .then(([leftRows, rightRows]) => {
+        const history = async (targetUserId) => {
+            const rows = await feedRepository
+                .queryFeedUserHistory({
+                    userId: currentUserId,
+                    targetUserId,
+                    types: ['GPS', 'Offline'],
+                    maxEntries: 50000
+                })
+                .catch(() => []);
+            return buildRelationshipSessions(rows).filter(
+                (s) => s.userId === targetUserId
+            );
+        };
+        Promise.all([
+            history(leftUserId),
+            history(rightUserId),
+            history(currentUserId)
+        ])
+            .then(async ([left, right, self]) => {
                 if (!active) return;
-
-                const leftLabel =
-                    friendOptions.find((friend) => friend.id === leftUserId)
-                        ?.label || leftUserId;
-                const rightLabel =
-                    friendOptions.find((friend) => friend.id === rightUserId)
-                        ?.label || rightUserId;
-                const leftSessions = buildSessions(
-                    leftRows,
-                    leftUserId,
-                    leftLabel
+                const feed = findRelationshipOverlaps(left, right).map((o) => ({
+                    location: o.location,
+                    worldName: o.worldName,
+                    startMs: o.startMs,
+                    endMs: o.endMs,
+                    overlapMs: o.durationMs,
+                    leftStartMs: o.left.startMs,
+                    rightStartMs: o.right.startMs,
+                    leftEndMs: o.left.endMs,
+                    rightEndMs: o.right.endMs
+                }));
+                const leftName = leftLabel === leftUserId ? '' : leftLabel;
+                const rightName = rightLabel === rightUserId ? '' : rightLabel;
+                const result = await invoke('app__jirai_pair_copresence', {
+                    leftId: leftUserId,
+                    rightId: rightUserId,
+                    leftName,
+                    rightName,
+                    feedLocations: [...new Set(feed.map((o) => o.location))]
+                });
+                if (!active) return;
+                const local = logOverlaps(
+                    logSpans(result.rows, { id: leftUserId, label: leftName }),
+                    logSpans(result.rows, { id: rightUserId, label: rightName })
                 );
-                const rightSessions = buildSessions(
-                    rightRows,
-                    rightUserId,
-                    rightLabel
+                const worlds = new Map(
+                    result.locations.map((row) => [row.location, row.worldName])
                 );
-                const nextOverlapRows = getOverlapRows(
-                    leftSessions,
-                    rightSessions
-                );
-
-                setOverlapRows(nextOverlapRows);
-                setSelfSessions([]);
+                for (const row of local)
+                    row.worldName = worlds.get(row.location) || '';
+                setOverlapRows(mergePairOverlaps(local, feed));
+                setSelfSessions({
+                    spans: [...locationSpans(result.locations), ...self],
+                    loaded: self.length > 0
+                });
                 setStatus('ready');
-                setDetail(
-                    nextOverlapRows.length
-                        ? ''
-                        : t(
-                              'view.charts.two_person_relationship.status.no_data'
-                          )
-                );
+                setDetail('');
             })
             .catch((error) => {
                 if (!active) return;
 
                 setStatus('error');
                 setOverlapRows([]);
-                setSelfSessions([]);
+                setSelfSessions({ spans: [], loaded: false });
                 setDetail(
                     error instanceof Error
                         ? error.message
@@ -419,36 +471,15 @@ export function TwoPersonRelationshipPage() {
         return () => {
             active = false;
         };
-    }, [currentUserId, friendOptions, leftUserId, rightUserId, t]);
-
-    useEffect(() => {
-        if (!showSelfPresence || !currentUserId || !overlapRows.length) {
-            setSelfSessions([]);
-            return;
-        }
-
-        let active = true;
-        feedRepository
-            .queryFeedUserHistory({
-                userId: currentUserId,
-                targetUserId: currentUserId,
-                types: ['GPS', 'Offline'],
-                maxEntries: 50000
-            })
-            .then((rows) => {
-                if (!active) return;
-                const sessions = buildSelfSessions(rows, currentUserId);
-                setSelfSessions(sessions);
-            })
-            .catch(() => {
-                if (!active) return;
-                setSelfSessions([]);
-            });
-
-        return () => {
-            active = false;
-        };
-    }, [showSelfPresence, currentUserId, overlapRows.length]);
+    }, [
+        currentUserId,
+        leftLabel,
+        rightLabel,
+        leftUserId,
+        rightUserId,
+        revision,
+        t
+    ]);
 
     const groupedItems = useMemo(
         () => groupOverlapsByLocation(overlapRows, selfSessions),
@@ -464,14 +495,14 @@ export function TwoPersonRelationshipPage() {
         leftUserId && rightUserId && leftUserId !== rightUserId
     );
 
-    function handleFriendASelect(friendId) {
+    function handleFriendASelect(friendId, name) {
+        setSelectedNames((old) => ({ ...old, [friendId]: name }));
         setLeftUserId(friendId);
-        setOverlapRows([]);
     }
 
-    function handleFriendBSelect(friendId) {
+    function handleFriendBSelect(friendId, name) {
+        setSelectedNames((old) => ({ ...old, [friendId]: name }));
         setRightUserId(friendId);
-        setOverlapRows([]);
     }
 
     function swapFriends() {
@@ -524,18 +555,24 @@ export function TwoPersonRelationshipPage() {
                     </div>
                 </div>
 
-                <div className="mt-3 flex items-center gap-2">
-                    <div className="min-w-0 flex-1">
+                <p className="text-muted-foreground mt-3 text-xs">
+                    {t('jirai.two_person_relationship.search_hint', {
+                        defaultValue: '可以输入名字或 UID'
+                    })}
+                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <div className="min-w-0 flex-[1_1_13rem]">
                         <RelationshipPlayerSelect
                             options={friendOptions}
+                            lookup={lookup}
+                            selectedLabel={leftLabel}
                             value={leftUserId}
                             excludedId={rightUserId}
                             onSelect={handleFriendASelect}
                             placeholder={t(
                                 'jirai.two_person_relationship.select_player_a',
                                 {
-                                    defaultValue:
-                                        'Select player A / enter a usr_ ID and press Enter'
+                                    defaultValue: 'Select player A'
                                 }
                             )}
                         />
@@ -561,17 +598,18 @@ export function TwoPersonRelationshipPage() {
                         </TooltipContent>
                     </Tooltip>
 
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-[1_1_13rem]">
                         <RelationshipPlayerSelect
                             options={friendOptions}
+                            lookup={lookup}
+                            selectedLabel={rightLabel}
                             value={rightUserId}
                             excludedId={leftUserId}
                             onSelect={handleFriendBSelect}
                             placeholder={t(
                                 'jirai.two_person_relationship.select_player_b',
                                 {
-                                    defaultValue:
-                                        'Select player B / enter a usr_ ID and press Enter'
+                                    defaultValue: 'Select player B'
                                 }
                             )}
                         />
@@ -587,11 +625,7 @@ export function TwoPersonRelationshipPage() {
                                 disabled={
                                     !hasBothSelected || status === 'running'
                                 }
-                                onClick={() => {
-                                    setOverlapRows([]);
-                                    setSelfSessions([]);
-                                    setStatus('idle');
-                                }}
+                                onClick={() => refresh((n) => n + 1)}
                             >
                                 <RefreshCcwIcon
                                     className={[
@@ -648,7 +682,7 @@ export function TwoPersonRelationshipPage() {
 
                 {groupedItems.length > 0 ? (
                     <>
-                        <div className="mx-auto mt-3 flex max-w-[900px] items-center gap-3">
+                        <div className="mx-auto mt-3 flex max-w-[900px] flex-wrap items-center gap-3">
                             <div className="flex items-center gap-2 rounded-lg border px-3 py-2">
                                 <ClockIcon className="text-muted-foreground size-3.5" />
                                 <span className="text-sm font-medium">
@@ -749,22 +783,47 @@ export function TwoPersonRelationshipPage() {
                                         </div>
 
                                         <div className="flex items-center gap-2">
+                                            {item.nameMatched ? (
+                                                <span className="text-xs">
+                                                    {t(
+                                                        'jirai.two_person_relationship.name_match',
+                                                        {
+                                                            defaultValue:
+                                                                '按名字匹配'
+                                                        }
+                                                    )}
+                                                </span>
+                                            ) : null}
                                             {showSelfPresence ? (
                                                 <span
                                                     className={[
                                                         'shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium leading-none',
-                                                        item.selfPresent
+                                                        item.selfPresent ===
+                                                        'present'
                                                             ? 'bg-green-500/15 text-green-600 dark:text-green-400'
-                                                            : 'bg-red-500/15 text-red-600 dark:text-red-400'
+                                                            : item.selfPresent ===
+                                                                'absent'
+                                                              ? 'bg-red-500/15 text-red-600 dark:text-red-400'
+                                                              : 'bg-zinc-500/15 text-zinc-600 dark:text-zinc-400'
                                                     ].join(' ')}
                                                 >
-                                                    {item.selfPresent
+                                                    {item.selfPresent ===
+                                                    'present'
                                                         ? t(
                                                               'view.charts.two_person_relationship.self_present'
                                                           )
-                                                        : t(
-                                                              'view.charts.two_person_relationship.self_not_present'
-                                                          )}
+                                                        : item.selfPresent ===
+                                                            'absent'
+                                                          ? t(
+                                                                'view.charts.two_person_relationship.self_not_present'
+                                                            )
+                                                          : t(
+                                                                'jirai.two_person_relationship.self_unknown',
+                                                                {
+                                                                    defaultValue:
+                                                                        '不确定'
+                                                                }
+                                                            )}
                                                 </span>
                                             ) : null}
                                             <span
