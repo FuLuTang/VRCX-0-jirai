@@ -191,6 +191,7 @@ mod tests {
         database: AtomicBool,
         screenshots: AtomicBool,
         unreachable: AtomicBool,
+        observed_loss: tokio::sync::Notify,
         scan_requests: AtomicUsize,
         rescans: AtomicUsize,
     }
@@ -212,6 +213,7 @@ mod tests {
         fn screenshot_index(&self) -> ScreenshotIndex {
             self.scan_requests.fetch_add(1, Ordering::SeqCst);
             if self.unreachable.load(Ordering::SeqCst) {
+                self.observed_loss.notify_one();
                 ScreenshotIndex::Unreachable
             } else if self.screenshots.load(Ordering::SeqCst) {
                 ScreenshotIndex::Settled
@@ -293,7 +295,9 @@ mod tests {
             let readiness = readiness.clone();
             tokio::spawn(async move { build(&preparation, "usr_a", &readiness, false).await })
         };
-        tokio::time::sleep(Duration::from_millis(20)).await;
+        tokio::time::timeout(Duration::from_secs(5), readiness.observed_loss.notified())
+            .await
+            .expect("the preparation should observe the missing folder");
         assert_eq!(readiness.rescans.load(Ordering::SeqCst), 0);
         readiness.unreachable.store(false, Ordering::SeqCst);
 
