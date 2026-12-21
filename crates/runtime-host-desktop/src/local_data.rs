@@ -788,6 +788,24 @@ impl LocalDataRuntime {
         )
     }
 
+    pub fn jirai_pair_copresence(
+        &self,
+        left_id: String,
+        left_name: String,
+        right_id: String,
+        right_name: String,
+        feed_locations: Vec<String>,
+    ) -> Result<Value> {
+        self.store.jirai_pair_copresence(
+            &self.current_owner(),
+            left_id,
+            left_name,
+            right_id,
+            right_name,
+            feed_locations,
+        )
+    }
+
     pub fn seen_players_search(
         &self,
         name_query: String,
