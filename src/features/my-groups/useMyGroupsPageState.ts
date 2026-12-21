@@ -20,7 +20,6 @@ import { commands } from '@/platform/tauri/bindings';
 import groupProfileRepository from '@/repositories/groupProfileRepository';
 import { toast } from '@/services/toastService';
 import { useMyGroupsRevisionStore } from '@/state/myGroupsRevisionStore';
-import { usePreferencesStore } from '@/state/preferencesStore';
 import { useRuntimeStore } from '@/state/runtimeStore';
 
 import {
@@ -80,12 +79,6 @@ function matchesSearch(group: MyGroupRow, query: string) {
 export function useMyGroupsPageState() {
     const { t } = useTranslation();
     const currentUserId = useRuntimeStore((state) => state.auth.currentUserId);
-    const autoJoinGroupCertification = usePreferencesStore(
-        (state) => state.autoJoinGroupCertification
-    );
-    const preferencesHydrated = usePreferencesStore(
-        (state) => state.preferencesHydrated
-    );
     const registryPrefs = useRuntimeStore(
         (state) => state.hostCapabilities.registryPrefs
     );
@@ -114,7 +107,6 @@ export function useMyGroupsPageState() {
     useLayoutEffect(() => {
         currentUserIdRef.current = currentUserId;
     }, [currentUserId]);
-    const autoJoinAttemptedUserIdsRef = useRef(new Set<string>());
     const orderRefreshSequenceRef = useRef(0);
     const reorderSequenceRef = useRef(0);
     const sortManuallyChangedRef = useRef(false);
@@ -151,44 +143,6 @@ export function useMyGroupsPageState() {
                 }
                 setGroups(rows);
                 setStatus('ready');
-
-                const defaultGroupId =
-                    'grp_44b87c7b-00a6-4ef1-9980-0eddf3c7f06d';
-                const shouldAutoJoin =
-                    preferencesHydrated &&
-                    autoJoinGroupCertification &&
-                    !rows.some(
-                        (group) => groupIdForRow(group) === defaultGroupId
-                    ) &&
-                    !autoJoinAttemptedUserIdsRef.current.has(currentUserId);
-                if (shouldAutoJoin) {
-                    autoJoinAttemptedUserIdsRef.current.add(currentUserId);
-                    void groupProfileRepository
-                        .joinGroup({ groupId: defaultGroupId })
-                        .then(() => {
-                            if (
-                                currentUserIdRef.current !== currentUserId ||
-                                loadSequenceRef.current !== sequence
-                            )
-                                return null;
-                            return groupProfileRepository.getUserGroups({
-                                userId: currentUserId,
-                                force: true
-                            });
-                        })
-                        .then((refreshedRows) => {
-                            if (
-                                refreshedRows &&
-                                loadSequenceRef.current === sequence &&
-                                currentUserIdRef.current === currentUserId
-                            ) {
-                                setGroups(refreshedRows);
-                            }
-                        })
-                        .catch(() => {
-                            // Auto-join is best effort and must not affect loading.
-                        });
-                }
             } catch (loadError) {
                 if (
                     loadSequenceRef.current !== sequence ||
@@ -205,7 +159,7 @@ export function useMyGroupsPageState() {
                 setStatus('error');
             }
         },
-        [autoJoinGroupCertification, currentUserId, preferencesHydrated, t]
+        [currentUserId, t]
     );
 
     const groupsRevision = useMyGroupsRevisionStore((state) => state.revision);
