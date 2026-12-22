@@ -168,7 +168,7 @@ fn resolve_installer_asset<'a>(
 pub(super) fn normalize_release(
     release: &AppUpdateCatalogRelease,
     target: Option<&str>,
-    _require_installer_asset: bool,
+    require_installer_asset: bool,
 ) -> Option<AppUpdateReleaseSnapshot> {
     let tag_name = release.tag_name.clone().unwrap_or_default();
     let parsed = parse_release_version(&tag_name)?;
@@ -178,6 +178,9 @@ pub(super) fn normalize_release(
     let installer = target.and_then(|target| {
         resolve_installer_asset(&release.assets, target, &parsed.canonical_version)
     });
+    if require_installer_asset && installer.is_none() {
+        return None;
+    }
     let (manifest_url, resolved_target, updater_type) = match installer {
         Some(asset) => (
             asset.browser_download_url.clone().unwrap_or_default(),

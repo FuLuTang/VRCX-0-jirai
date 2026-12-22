@@ -498,6 +498,7 @@ mod tests {
 
         for target in [
             "rustls_platform_verifier::verification::windows",
+            "tauri_plugin_updater::updater",
             "tauri_runtime_wry",
             "vrcx_0x",
             "vrcx",

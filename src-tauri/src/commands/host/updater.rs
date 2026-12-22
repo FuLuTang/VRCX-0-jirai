@@ -41,19 +41,6 @@ pub fn app__app_update_download_status_get(
 
 #[tauri::command]
 #[specta::specta]
-pub async fn app__app_update_download_start(
-    state: State<'_, AppState>,
-    version: String,
-) -> Result<(), AppError> {
-    state
-        .runtime_host()
-        .download_app_update(&version)
-        .await
-        .map_err(AppError::from)
-}
-
-#[tauri::command]
-#[specta::specta]
 pub async fn app__app_update_install_confirm(
     state: State<'_, AppState>,
     version: String,

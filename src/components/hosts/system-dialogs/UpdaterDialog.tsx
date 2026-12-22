@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { userFacingErrorMessage } from '@/lib/errorDisplay';
 import { commands } from '@/platform/tauri/bindings';
 import { openExternalLink } from '@/services/entityMediaService';
+import { restartApplication } from '@/services/shellIntegrationService';
 import {
     confirmInstall,
     formatReleaseDisplayVersion,
@@ -61,7 +62,6 @@ export function UpdaterDialog({ open, onOpenChange }: UpdaterDialogProps) {
     const [hasNewerRelease, setHasNewerRelease] = useState(false);
     const [loading, setLoading] = useState(false);
     const [downloading, setDownloading] = useState(false);
-    const [installFailed, setInstallFailed] = useState(false);
     const [detail, setDetail] = useState('');
     const canInstallUpdate = latestRelease?.updaterType === 'tauri';
     const autoDownloadState = useRuntimeStore(
@@ -108,7 +108,6 @@ export function UpdaterDialog({ open, onOpenChange }: UpdaterDialogProps) {
         }
 
         let active = true;
-        setInstallFailed(false);
         const { hasAvailableUpdate, latestUpdaterRelease } =
             useRuntimeStore.getState().updateLoop;
         const knownRelease =
@@ -213,7 +212,6 @@ export function UpdaterDialog({ open, onOpenChange }: UpdaterDialogProps) {
         }
 
         setDownloading(true);
-        setInstallFailed(false);
         setDetail(
             t('host.system_dialogs.dynamic.downloading_value', {
                 value: latestVersionText
@@ -221,8 +219,13 @@ export function UpdaterDialog({ open, onOpenChange }: UpdaterDialogProps) {
         );
         try {
             await confirmInstall(latestRelease.canonicalVersion);
+            if (
+                useRuntimeStore.getState().hostCapabilities.platform !==
+                'windows'
+            ) {
+                await restartApplication();
+            }
         } catch (error) {
-            setInstallFailed(true);
             setDetail(
                 userFacingErrorMessage(
                     error,
@@ -421,14 +424,6 @@ export function UpdaterDialog({ open, onOpenChange }: UpdaterDialogProps) {
                     ) : null}
                 </FieldGroup>
                 <DialogFooter>
-                    {installFailed && latestRelease ? (
-                        <Button
-                            type="button"
-                            onClick={() => void handleOpenReleasePage()}
-                        >
-                            {t('nav_menu.update')}
-                        </Button>
-                    ) : null}
                     {canInstallUpdate && !isPreviewUpdateCheck ? (
                         <Button
                             type="button"

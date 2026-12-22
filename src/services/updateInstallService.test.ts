@@ -469,7 +469,7 @@ describe('handleAppUpdateInstalledEvent', () => {
         ['windows', false],
         ['linux', true]
     ] as const)(
-        'resets state and respects installer restart on %s',
+        'resets update loop state and handles restart on %s',
         (platform, restarts) => {
             useRuntimeStore.getState().setHostCapabilities({
                 ...useRuntimeStore.getState().hostCapabilities,
