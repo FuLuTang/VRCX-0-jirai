@@ -11,6 +11,10 @@ use vrcx_0_application_core::{
 };
 use vrcx_0_core::proxy::with_remote_dns;
 
+// Keep the unused upstream adapter type-checked against the same port contract.
+const _: fn(tauri::AppHandle) -> super::adapters::TauriUpdaterPort =
+    super::adapters::TauriUpdaterPort::new;
+
 pub(super) struct JiraiUpdaterPort {
     app: tauri::AppHandle,
 }
