@@ -1816,7 +1816,7 @@ export const commands = {
         feedLocations: string[],
         options?: InvokeOptions
     ) =>
-        __TAURI_INVOKE<JsonValue>(
+        __TAURI_INVOKE<JiraiPairOutput>(
             'app__jirai_pair_copresence',
             { leftId, leftName, rightId, rightName, feedLocations },
             options
@@ -10969,6 +10969,30 @@ export type UserStatus = 'active' | 'join me' | 'ask me' | 'busy' | 'offline';
 export type UserTableContextOutput = {
     userId: string;
     userPrefix: string;
+};
+
+export type JiraiPairLocation = {
+    rowId: number;
+    createdAt: string;
+    type: string;
+    location: string;
+    time: number;
+    worldName: string;
+};
+
+export type JiraiPairOutput = {
+    rows: JiraiPairRow[];
+    locations: JiraiPairLocation[];
+};
+
+export type JiraiPairRow = {
+    rowId: number;
+    createdAt: string;
+    type: string;
+    location: string;
+    time: number;
+    displayName: string;
+    userId: string;
 };
 
 export type JsonValue = unknown;

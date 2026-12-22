@@ -14,7 +14,7 @@ describe('pair log evidence', () => {
             {
                 rowId: 1,
                 type: 'OnPlayerLeft',
-                created_at: '2026-01-01T00:10:00Z',
+                createdAt: '2026-01-01T00:10:00Z',
                 time: 600000,
                 location: 'wrld_a:1',
                 userId: 'usr_a',
@@ -23,7 +23,7 @@ describe('pair log evidence', () => {
             {
                 rowId: 2,
                 type: 'OnPlayerLeft',
-                created_at: '2026-01-01T00:12:00Z',
+                createdAt: '2026-01-01T00:12:00Z',
                 time: 600000,
                 location: 'wrld_a:1',
                 userId: '',

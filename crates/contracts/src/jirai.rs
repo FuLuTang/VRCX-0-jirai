@@ -6,6 +6,38 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
+pub struct JiraiPairLocation {
+    pub row_id: i64,
+    pub created_at: String,
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub location: String,
+    pub time: i64,
+    pub world_name: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct JiraiPairOutput {
+    pub rows: Vec<JiraiPairRow>,
+    pub locations: Vec<JiraiPairLocation>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct JiraiPairRow {
+    pub row_id: i64,
+    pub created_at: String,
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub location: String,
+    pub time: i64,
+    pub display_name: String,
+    pub user_id: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
 pub struct TrackedNonFriendOutput {
     pub user_id: String,
     pub display_name: String,
