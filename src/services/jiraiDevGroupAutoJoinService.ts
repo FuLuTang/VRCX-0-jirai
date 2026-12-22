@@ -1,8 +1,11 @@
+import { CancelledError } from '@tanstack/react-query';
+
 import { groupIdForRow } from '@/components/dialogs/user-dialog/userDialogGroupRows';
 import groupProfileRepository from '@/repositories/groupProfileRepository';
 import { useMyGroupsRevisionStore } from '@/state/myGroupsRevisionStore';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useRuntimeStore } from '@/state/runtimeStore';
+import { useSessionStore } from '@/state/sessionStore';
 
 import i18n from './i18nService';
 import { toast } from './toastService';
@@ -72,6 +75,15 @@ export function startJiraiDevGroupAutoJoin(): () => void {
                 }
                 completed.add(key);
             } catch (error) {
+                if (
+                    error instanceof CancelledError ||
+                    (typeof error === 'object' &&
+                        error !== null &&
+                        'name' in error &&
+                        error.name === 'AbortError')
+                ) {
+                    return;
+                }
                 if (valid() && !warned.has(key)) {
                     warned.add(key);
                     toast.add({
@@ -104,6 +116,11 @@ export function startJiraiDevGroupAutoJoin(): () => void {
         )
             trigger();
     });
+    const unsubscribeSession = useSessionStore.subscribe((state, previous) => {
+        if (state.sessionPhase === 'ready' && previous.sessionPhase !== 'ready') {
+            trigger();
+        }
+    });
     const unsubscribePrefs = usePreferencesStore.subscribe(
         (state, previous) => {
             if (
@@ -122,6 +139,7 @@ export function startJiraiDevGroupAutoJoin(): () => void {
     return () => {
         disposed = true;
         unsubscribeRuntime();
+        unsubscribeSession();
         unsubscribePrefs();
         window.removeEventListener('online', online);
     };
