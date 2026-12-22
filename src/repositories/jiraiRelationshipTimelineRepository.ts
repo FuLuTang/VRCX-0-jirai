@@ -14,7 +14,8 @@ export async function timelineBounds(
 export async function timelineRange(
     userId: string,
     fromDay: number,
-    toDay: number
+    toDay: number,
+    signal?: AbortSignal
 ): Promise<FeedRowOutput[]> {
     const rows: FeedRowOutput[] = [];
     let cursor: {
@@ -33,6 +34,7 @@ export async function timelineRange(
                 cursor
             }
         );
+        signal?.throwIfAborted();
         rows.push(...page);
         if (page.length < PAGE_SIZE) return rows;
         const last = page[page.length - 1];
