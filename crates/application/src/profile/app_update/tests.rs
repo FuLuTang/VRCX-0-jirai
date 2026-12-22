@@ -230,7 +230,10 @@ async fn beta_update_check_ignores_stable_releases() {
     let outcome = run_check_inner(&context).await.unwrap();
 
     assert!(outcome.has_available_update);
-    assert_eq!(outcome.release.unwrap().canonical_version, "2.15.0-beta.2");
+    let release = outcome.release.unwrap();
+    assert_eq!(release.canonical_version, "2.15.0-beta.2");
+    assert_eq!(release.updater_type, AppUpdateDeliveryKind::Manual);
+    assert!(release.manifest_url.is_empty());
 }
 
 #[tokio::test]
@@ -256,9 +259,12 @@ async fn stable_update_check_ignores_beta_releases() {
     let outcome = run_check_inner(&context).await.unwrap();
 
     assert!(outcome.has_available_update);
+    let release = outcome.release.unwrap();
+    assert_eq!(release.canonical_version, TEST_UPDATE_VERSION);
+    assert_eq!(release.updater_type, AppUpdateDeliveryKind::Manual);
     assert_eq!(
-        outcome.release.unwrap().canonical_version,
-        TEST_UPDATE_VERSION
+        release.html_url,
+        release_catalog.releases[1].html_url.as_deref().unwrap()
     );
 }
 
