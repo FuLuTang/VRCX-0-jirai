@@ -51,11 +51,7 @@ impl VrchatRemoteFacade {
     /// status/description reconciliation is issued by the renderer through
     /// `app__profile_feed_reconcile`, and the status receipt comes
     /// from the realtime user-query path that produced this response.
-    pub fn observe_dialog_user(
-        &self,
-        response: &VrchatResponse,
-        scope: &RuntimeAuthScopeSnapshot,
-    ) {
+    pub fn observe_dialog_user(&self, response: &VrchatResponse, scope: &RuntimeAuthScopeSnapshot) {
         if !(200..300).contains(&response.status)
             || !self.auth_scope.snapshot().generation_matches(scope)
         {
@@ -127,11 +123,7 @@ impl VrchatRemoteFacade {
         .await
     }
 
-    fn observe_bio(
-        &self,
-        response: &VrchatResponse,
-        expected: &RuntimeAuthScopeSnapshot,
-    ) -> bool {
+    fn observe_bio(&self, response: &VrchatResponse, expected: &RuntimeAuthScopeSnapshot) -> bool {
         if !(200..300).contains(&response.status)
             || !self.auth_scope.snapshot().generation_matches(expected)
         {

@@ -461,7 +461,11 @@ fn tracked_users_hide_during_friendship_and_return_afterwards() {
     )
     .unwrap();
     let prefix = normalize_user_table_prefix("usr_owner").unwrap();
-    let tracked = || mutual_graph_extras_get(&db, "usr_owner".into()).unwrap().tracked_users;
+    let tracked = || {
+        mutual_graph_extras_get(&db, "usr_owner".into())
+            .unwrap()
+            .tracked_users
+    };
     db.execute_non_query(
         &format!("INSERT INTO {prefix}_friend_log_current (user_id) VALUES ('usr_tracked')"),
         &Default::default(),
