@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { CancelledError } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -13,6 +14,7 @@ vi.mock('./i18nService', () => ({ default: { t: (key: string) => key } }));
 import { useMyGroupsRevisionStore } from '@/state/myGroupsRevisionStore';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useRuntimeStore } from '@/state/runtimeStore';
+import { useSessionStore } from '@/state/sessionStore';
 
 import { startJiraiDevGroupAutoJoin } from './jiraiDevGroupAutoJoinService';
 
@@ -81,6 +83,29 @@ describe('developer group auto join', () => {
         await flush();
         expect(mocks.joinGroup).not.toHaveBeenCalled();
     });
+    it.each([new CancelledError(), new DOMException('Aborted', 'AbortError')])(
+        'silently retries %s when the new session becomes ready',
+        async (error) => {
+            useSessionStore.getState().setSessionPhase('bootstrapping');
+            mocks.getUserGroups.mockResolvedValueOnce([{ id: groupId }]);
+            stop = startJiraiDevGroupAutoJoin();
+            await flush();
+            mocks.getUserGroups.mockRejectedValueOnce(error);
+            setSession('usr_b', 2);
+            await flush();
+            expect(mocks.toast).not.toHaveBeenCalled();
+            expect(mocks.getUserGroups).toHaveBeenCalledTimes(2);
+
+            useSessionStore.getState().setSessionPhase('ready');
+            await flush();
+            expect(mocks.getUserGroups).toHaveBeenCalledTimes(3);
+            expect(mocks.getUserGroups).toHaveBeenLastCalledWith({
+                userId: 'usr_b',
+                force: true
+            });
+            expect(mocks.joinGroup).toHaveBeenCalledOnce();
+        }
+    );
     it('warns once and retries after connectivity returns', async () => {
         mocks.joinGroup.mockRejectedValueOnce(new Error('offline'));
         stop = startJiraiDevGroupAutoJoin();
