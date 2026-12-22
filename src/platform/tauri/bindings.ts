@@ -3937,7 +3937,7 @@ export const commands = {
             options
         ),
     appVrchatUserGet: (input: VrchatUserInput, options?: InvokeOptions) =>
-        __TAURI_INVOKE<HttpApiExecuteResponse>(
+        __TAURI_INVOKE<ProfileFetchResponse>(
             'app__vrchat_user_get',
             { input },
             options
@@ -3952,7 +3952,7 @@ export const commands = {
         input: VrchatUserProfileInput,
         options?: InvokeOptions
     ) =>
-        __TAURI_INVOKE<HttpApiExecuteResponse>(
+        __TAURI_INVOKE<ProfileFetchResponse>(
             'app__vrchat_user_profile_get',
             { input },
             options
@@ -9805,6 +9805,10 @@ export type ProfileFeedReconcileInput = {
 export type ProfileFeedReconcileOutput = {
     bioUpdated: boolean;
     statusUpdated: boolean;
+};
+
+export type ProfileFetchResponse = HttpApiExecuteResponse & {
+    receipt?: ProfileFeedReconcileOutput;
 };
 
 export type ProfileRestoreAppVersionCheck = 'compatible';

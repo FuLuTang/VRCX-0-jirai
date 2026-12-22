@@ -1,6 +1,7 @@
 import { STORAGE_KEYS, readStoredText } from '@/lib/browserStorage';
 import { normalizeLanguageCode } from '@/localization/locales';
 import { commands } from '@/platform/tauri/bindings';
+import { ENHANCED_INFO_FETCH_KEY } from '@/repositories/configKeys';
 import configRepository from '@/repositories/configRepository';
 import storageRepository from '@/repositories/storageRepository';
 import { getPrefetchedSystemCulture } from '@/services/startupBootstrapSnapshot';
@@ -94,6 +95,7 @@ export async function loadPreferenceSnapshot() {
         showNewDashboardButton,
         navPeekOnHover,
         recentActionCooldownEnabled,
+        enhancedInfoFetchEnabled,
         autoDeclineFriendRequests,
         autoDeclineGroupInvites,
         recentActionCooldownMinutes,
@@ -262,6 +264,7 @@ export async function loadPreferenceSnapshot() {
         configRepository.getBool('showNewDashboardButton', true),
         configRepository.getBool('navPeekOnHover', true),
         configRepository.getBool('recentActionCooldownEnabled', false),
+        configRepository.getBool(ENHANCED_INFO_FETCH_KEY),
         configRepository.getBool('autoDeclineFriendRequests', false),
         configRepository.getString('autoDeclineGroupInvites', 'Off'),
         configRepository.getInt('recentActionCooldownMinutes', 60),
@@ -489,6 +492,7 @@ export async function loadPreferenceSnapshot() {
         showNewDashboardButton: Boolean(showNewDashboardButton),
         navPeekOnHover: Boolean(navPeekOnHover),
         recentActionCooldownEnabled: Boolean(recentActionCooldownEnabled),
+        enhancedInfoFetchEnabled,
         autoDeclineFriendRequests: Boolean(autoDeclineFriendRequests),
         autoDeclineGroupInvites: normalizeGroupInviteAutoDecline(
             autoDeclineGroupInvites

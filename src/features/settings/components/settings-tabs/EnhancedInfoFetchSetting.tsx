@@ -1,43 +1,30 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { SettingsCard } from '@/components/layout/SettingsCard';
+import { ENHANCED_INFO_FETCH_KEY } from '@/repositories/configKeys';
 import configRepository from '@/repositories/configRepository';
-import { enhancedInfoFetchSettingChanged } from '@/services/enhancedInfoFetchService';
+import { usePreferencesStore } from '@/state/preferencesStore';
 import { Switch } from '@/ui/shadcn/switch';
 
 import { Field } from '../SettingsField';
 
 export function EnhancedInfoFetchSetting() {
     const { t } = useTranslation();
-    const [enabled, setEnabled] = useState(true);
-    const [ready, setReady] = useState(false);
+    const enabled = usePreferencesStore(
+        (state) => state.enhancedInfoFetchEnabled
+    );
+    const ready = usePreferencesStore((state) => state.preferencesHydrated);
     const [saving, setSaving] = useState(false);
     const [failed, setFailed] = useState(false);
-    useEffect(() => {
-        let active = true;
-        void configRepository
-            .getBool('enhancedInfoFetchEnabled')
-            .then((value) => {
-                if (active) {
-                    setEnabled(value);
-                    setReady(true);
-                }
-            })
-            .catch(() => {
-                if (active) setFailed(true);
-            });
-        return () => {
-            active = false;
-        };
-    }, []);
     async function change(value: boolean) {
         setSaving(true);
         setFailed(false);
         try {
-            await configRepository.setBool('enhancedInfoFetchEnabled', value);
-            enhancedInfoFetchSettingChanged(value);
-            setEnabled(value);
+            await configRepository.setBool(ENHANCED_INFO_FETCH_KEY, value);
+            usePreferencesStore
+                .getState()
+                .setPreferenceValue(ENHANCED_INFO_FETCH_KEY, value);
         } catch {
             setFailed(true);
         } finally {

@@ -2,7 +2,21 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ get: vi.fn(), generation: 1 }));
+const mocks = vi.hoisted(() => ({
+    baseline: null as null | ((id: string) => void),
+    get: vi.fn(),
+    generation: 1
+}));
+vi.mock('@/services/authenticatedRuntimeService', () => ({
+    subscribeAuthenticatedRuntimeEnhancedBaseline: (
+        listener: (id: string) => void
+    ) => {
+        mocks.baseline = listener;
+        return () => {
+            mocks.baseline = null;
+        };
+    }
+}));
 vi.mock('@/platform/tauri/bindings', () => ({
     commands: { appBackendRuntimeCombinedSnapshotGet: mocks.get }
 }));
@@ -49,8 +63,8 @@ afterEach(() => {
     cleanup();
     vi.useRealTimers();
 });
-describe('native enhanced fetch schedule polling', () => {
-    it('copies the native deadline, polls every ten seconds only while open', async () => {
+describe('native enhanced fetch schedule subscription', () => {
+    it('copies the native deadline, refreshes on baseline events only while open', async () => {
         const view = renderHook(
             ({ open }) => useEnhancedFetchSchedule(open, 'usr_owner'),
             { initialProps: { open: false } }
@@ -66,6 +80,8 @@ describe('native enhanced fetch schedule polling', () => {
         );
         await act(async () => {
             await vi.advanceTimersByTimeAsync(10_000);
+            expect(mocks.get).toHaveBeenCalledTimes(1);
+            mocks.baseline?.('usr_owner');
         });
         expect(mocks.get).toHaveBeenCalledTimes(2);
         view.rerender({ open: false });
@@ -76,6 +92,7 @@ describe('native enhanced fetch schedule polling', () => {
         expect(view.result.current).toBeNull();
     });
     it('hides stale deadlines after read failure or account mismatch', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         mocks.get.mockRejectedValueOnce(new Error('offline'));
         const view = renderHook(() =>
             useEnhancedFetchSchedule(true, 'usr_owner')
@@ -84,9 +101,13 @@ describe('native enhanced fetch schedule polling', () => {
             await Promise.resolve();
         });
         expect(view.result.current).toMatchObject({ error: true, jobs: [] });
+        expect(warn).toHaveBeenCalled();
+        warn.mockRestore();
         mocks.get.mockResolvedValueOnce(snapshot('usr_other'));
         await act(async () => {
             await vi.advanceTimersByTimeAsync(10_000);
+            expect(mocks.get).toHaveBeenCalledTimes(1);
+            mocks.baseline?.('usr_owner');
         });
         expect(view.result.current?.jobs).toEqual([]);
     });

@@ -7,6 +7,7 @@ import { initializeRelationshipRecommendations } from '@/features/charts/relatio
 import { registerAuthenticatedRuntimeOnlineBackfill } from '@/services/authenticatedRuntimeService';
 import { initializeEnhancedInfoFetch } from '@/services/enhancedInfoFetchService';
 import { installErrorLogging } from '@/services/errorLogService';
+import i18n from '@/services/i18nService';
 import { startupOnlineBackfillExecutor } from '@/services/startupOnlineBackfillExecutor';
 
 // only use in dev to prevent OOM from React dev tools User Timing measures
@@ -25,7 +26,7 @@ registerAuthenticatedRuntimeOnlineBackfill(async (accountId, signal) => {
     await startupOnlineBackfillExecutor({
         accountId,
         signal,
-        translate: (key) => key
+        translate: (key) => i18n.t(key)
     });
 });
 

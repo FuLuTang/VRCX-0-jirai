@@ -114,3 +114,43 @@ pub struct SelfStatusHistoryInput {
 pub struct SelfBioHistoryInput {
     pub expected_owner_user_id: String,
 }
+
+#[derive(Clone, Debug, Serialize, specta::Type)]
+pub struct ProfileFetchResponse {
+    #[serde(flatten)]
+    pub profile: crate::vrchat_api::VrchatResponse,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub receipt: Option<ProfileFeedReconcileOutput>,
+}
+
+impl ProfileFetchResponse {
+    pub fn new(
+        profile: crate::vrchat_api::VrchatResponse,
+        bio_updated: bool,
+        status_updated: bool,
+    ) -> Self {
+        Self {
+            profile,
+            receipt: (bio_updated || status_updated).then_some(ProfileFeedReconcileOutput {
+                bio_updated,
+                status_updated,
+            }),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn receipt_is_separate_from_profile_data() {
+        let data = r#"{"id":"usr_a"}"#;
+        let profile = crate::vrchat_api::vrchat_response(200, data.into());
+        let response = ProfileFetchResponse::new(profile, false, true);
+        let wire = serde_json::to_value(response).unwrap();
+        assert_eq!(wire["data"], data);
+        assert_eq!(wire["receipt"]["bioUpdated"], false);
+        assert_eq!(wire["receipt"]["statusUpdated"], true);
+    }
+}
