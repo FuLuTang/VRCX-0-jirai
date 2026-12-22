@@ -14,6 +14,7 @@
 | 信息补全                 | dbe0885e           | `src/services/jiraiEnhancedFetchScheduler.ts`、`src/services/enhancedProfileFetchRequest.ts`                                                                             |
 | 简介历史                 | 0ed033b9           | `src/components/dialogs/user-dialog/bioHistory.ts`、`crates/persistence/src/realtime/self_status_history.rs`                                                             |
 | 灯色分布                 | 137abf6f           | `src/components/dialogs/user-dialog/components/statusDistribution.ts`                                                                                                    |
+| 补记上线                 | —                  | `src/services/startupOnlineBackfillExecutor.ts`、`crates/persistence/src/realtime/jirai.rs`                                                                              |
 | 拖图上传                 | 055c55b5           | `src/features/tools/useFeedImageDropIntake.ts`                                                                                                                           |
 | 自动加入开发者群         | a77c6cf6           | `src/services/jiraiDevGroupAutoJoinService.ts`                                                                                                                           |
 | 地雷主题                 | —                  | `src/features/themes/components/JiraiThemePicker.tsx`（社区主题 `jirai-kei-theme`）                                                                                      |
