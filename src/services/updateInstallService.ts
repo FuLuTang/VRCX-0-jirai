@@ -307,5 +307,8 @@ export function handleAppUpdateInstalledEvent(
         timeout: UPDATE_READY_TOAST_DURATION_MS,
         position: 'bottom-right'
     });
-    void restartApplication();
+    // On Windows the NSIS installer owns the restart via /R.
+    if (useRuntimeStore.getState().hostCapabilities.platform !== 'windows') {
+        void restartApplication();
+    }
 }

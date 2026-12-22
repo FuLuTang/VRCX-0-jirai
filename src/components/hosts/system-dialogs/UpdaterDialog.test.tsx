@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
     appAppUpdateReleaseGet: vi.fn(),
     toNormalizedReleaseFromSnapshot: vi.fn(),
     confirmInstall: vi.fn(),
+    openExternalLink: vi.fn(),
     restartApplication: vi.fn(),
     updateCheckDisabled: false
 }));
@@ -40,7 +41,7 @@ vi.mock('@/platform/tauri/bindings', () => ({
 }));
 
 vi.mock('@/services/entityMediaService', () => ({
-    openExternalLink: vi.fn()
+    openExternalLink: mocks.openExternalLink
 }));
 
 vi.mock('@/services/shellIntegrationService', () => ({
@@ -480,9 +481,40 @@ describe('UpdaterDialog', () => {
             ).toBe(true);
             expect(screen.getByText('42%')).toBeTruthy();
             await act(async () => installation.resolve());
-            expect(mocks.restartApplication).toHaveBeenCalledOnce();
+            expect(mocks.restartApplication).not.toHaveBeenCalled();
         }
     );
+
+    it('allows retry or opening the release page after install failure', async () => {
+        const release = {
+            canonicalVersion: '2.7.0',
+            displayVersion: '2.7.0',
+            htmlUrl: 'https://example.test/release',
+            updaterType: 'tauri'
+        };
+        mocks.toNormalizedReleaseFromSnapshot.mockReturnValue(release);
+        mocks.appAppUpdateCheckRun.mockResolvedValue({
+            hasAvailableUpdate: true,
+            error: null,
+            release
+        });
+        mocks.confirmInstall.mockRejectedValueOnce(new Error('offline'));
+        render(<UpdaterDialog open onOpenChange={vi.fn()} />);
+        const install = await screen.findByRole<HTMLButtonElement>('button', {
+            name: 'dialog.system.action.install_and_restart'
+        });
+        await waitFor(() => expect(install.disabled).toBe(false));
+        await act(async () => install.click());
+        expect(screen.getByText('offline')).toBeTruthy();
+        expect(install.disabled).toBe(false);
+        await act(async () =>
+            screen.getByRole('button', { name: 'nav_menu.update' }).click()
+        );
+        expect(mocks.openExternalLink).toHaveBeenCalledWith(release.htmlUrl);
+        await act(async () => install.click());
+        expect(mocks.confirmInstall).toHaveBeenCalledTimes(2);
+        expect(mocks.restartApplication).not.toHaveBeenCalled();
+    });
 
     it('suggests a backup only when switching from beta to stable', async () => {
         vi.stubGlobal('VERSION', '2.7.0-beta.1');

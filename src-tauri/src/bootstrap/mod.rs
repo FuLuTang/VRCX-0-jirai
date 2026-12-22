@@ -1,6 +1,7 @@
 mod adapters;
 mod autostart;
 mod background_delay;
+mod jirai_updater;
 pub(crate) mod linux_rendering;
 mod notification;
 mod protocol;

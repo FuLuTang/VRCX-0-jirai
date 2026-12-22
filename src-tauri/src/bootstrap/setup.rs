@@ -18,9 +18,10 @@ use vrcx_0_runtime_host_desktop::deep_link::{parse_deep_link, queue_deep_link_ac
 
 use super::adapters::{
     observe_tray_realtime_phase, start_host_services, start_mcp_server_if_enabled,
-    TauriDesktopNotifier, TauriUpdaterPort,
+    TauriDesktopNotifier,
 };
 use super::autostart::{apply_autostart_window_state_if_needed, sync_autostart_from_db};
+use super::jirai_updater::JiraiUpdaterPort;
 use super::shared::app_language;
 use super::window::{configure_tray, configure_windows_webview_settings, create_main_window};
 
@@ -123,7 +124,7 @@ fn append_browser_arguments(
 fn initialize_app_state(
     app: &tauri::App,
     app_data_dir: vrcx_0_platform::app_paths::AppDataDirResolution,
-    updater_port: Arc<TauriUpdaterPort>,
+    updater_port: Arc<JiraiUpdaterPort>,
 ) -> AppState {
     let database_maintenance_cache_dir = match app.path().app_cache_dir() {
         Ok(path) => Some(path),
@@ -296,7 +297,7 @@ pub fn setup_app_with_data_dir(
     app: &mut tauri::App,
     app_data_dir: vrcx_0_platform::app_paths::AppDataDirResolution,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let updater_port = Arc::new(TauriUpdaterPort::new(app.handle().clone()));
+    let updater_port = Arc::new(JiraiUpdaterPort::new(app.handle().clone()));
     let app_state = initialize_app_state(app, app_data_dir, updater_port);
     let language = app_language(&app_state);
     app.manage(app_state);
@@ -497,7 +498,6 @@ mod tests {
 
         for target in [
             "rustls_platform_verifier::verification::windows",
-            "tauri_plugin_updater::updater",
             "tauri_runtime_wry",
             "vrcx_0x",
             "vrcx",

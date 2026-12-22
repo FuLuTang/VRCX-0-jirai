@@ -143,6 +143,8 @@ fn update_release_snapshot() -> AppUpdateReleaseSnapshot {
         manifest_url: "https://example.test/latest.json".into(),
         target: "windows-x86_64-stable".into(),
         updater_type: AppUpdateDeliveryKind::Tauri,
+        digest: Some(format!("sha256:{}", "a".repeat(64))),
+        size: Some(10),
     }
 }
 
@@ -354,6 +356,8 @@ fn asset(name: &str, state: &str, url: &str) -> AppUpdateCatalogAsset {
         state: Some(state.into()),
         name: Some(name.into()),
         browser_download_url: Some(url.into()),
+        digest: Some(format!("sha256:{}", "a".repeat(64))),
+        size: Some(10),
     }
 }
 
@@ -468,27 +472,22 @@ fn parse_preview_build_timestamp_requires_preview_label() {
 
 #[test]
 fn normalize_release_requires_matching_installer_asset_when_required() {
-    let release = release(
-        "v1.2.3",
-        false,
-        vec![asset(
-            "latest_windows.json",
-            "uploaded",
-            "https://github.com/Map1en/VRCX-0/releases/download/v1.2.3/latest_windows.json",
-        )],
-    );
-
-    let normalized = normalize_release(&release, Some("windows-x86_64-stable"), true)
-        .expect("release with matching asset normalizes");
+    let name = "VRCX-0_1.2.3_windows_x86_64_setup.exe";
+    let url = "https://example.test/installer.exe";
+    let good = asset(name, "uploaded", url);
+    let normalized = normalize_release(&release("v1.2.3", false, vec![good.clone()]), Some("windows-x86_64-stable"), true).unwrap();
     assert_eq!(normalized.updater_type, AppUpdateDeliveryKind::Tauri);
-    assert_eq!(normalized.target, "windows-x86_64-stable");
-    assert!(!normalized.manifest_url.is_empty());
-
-    assert!(normalize_release(&release, Some("macos-aarch64-stable"), true).is_none());
-    let notify_only = normalize_release(&release, Some("macos-aarch64-stable"), false)
-        .expect("notify-only normalize succeeds without a matching asset");
-    assert_eq!(notify_only.updater_type, AppUpdateDeliveryKind::Manual);
-    assert!(notify_only.manifest_url.is_empty());
+    assert_eq!(normalized.manifest_url, url);
+    assert_eq!(normalized.size, Some(10));
+    assert_eq!(normalized.digest, good.digest);
+    let json = serde_json::to_value(&normalized).unwrap();
+    assert!(json.get("digest").is_none() && json.get("size").is_none());
+    for bad in [asset("VRCX-0_1.2.4_windows_x86_64_setup.exe", "uploaded", url), asset(name, "uploading", url), AppUpdateCatalogAsset { digest: None, ..good.clone() }, AppUpdateCatalogAsset { digest: Some("sha256:bad".into()), ..good.clone() }] {
+        let manual = normalize_release(&release("v1.2.3", false, vec![bad]), Some("windows-x86_64-stable"), true).unwrap();
+        assert_eq!(manual.updater_type, AppUpdateDeliveryKind::Manual);
+        assert!(manual.manifest_url.is_empty());
+    }
+    assert_eq!(normalize_release(&release("v1.2.3", false, vec![good]), Some("macos-aarch64-stable"), true).unwrap().updater_type, AppUpdateDeliveryKind::Manual);
 }
 
 #[test]
@@ -523,7 +522,7 @@ async fn install_switches_channels_using_the_verified_target_release() {
                 &format!("v{target}"),
                 target.contains("beta"),
                 vec![asset(
-                    "latest_windows.json",
+                    &format!("VRCX-0_{target}_windows_x86_64_setup.exe"),
                     "uploaded",
                     "https://example.test/latest_windows.json",
                 )],
@@ -542,6 +541,8 @@ async fn install_switches_channels_using_the_verified_target_release() {
         let requests = context.port.download_requests.lock().unwrap();
         assert_eq!(requests.len(), 1);
         assert_eq!(requests[0].expected_version, target);
+        assert_eq!(requests[0].digest, Some(format!("sha256:{}", "a".repeat(64))));
+        assert_eq!(requests[0].size, Some(10));
         assert!(requests[0].allow_downgrades);
         assert_eq!(
             requests[0].manifest_url,
@@ -603,14 +604,8 @@ async fn channel_release_selection_uses_the_platform_installation_policy() {
             .unwrap()
             .expect("channel has a release");
         if target.is_some() {
-            assert_eq!(release.canonical_version, "2.16.0-beta.1");
-            assert_eq!(release.updater_type, AppUpdateDeliveryKind::Tauri);
-            let installed = context
-                .runtime
-                .install(&release.canonical_version)
-                .await
-                .expect("older installable release can be installed");
-            assert_eq!(installed.version, "2.16.0-beta.1");
+            assert_eq!(release.canonical_version, "2.16.0-beta.3");
+            assert_eq!(release.updater_type, AppUpdateDeliveryKind::Manual);
         } else {
             assert_eq!(release.canonical_version, "2.16.0-beta.3");
             assert_eq!(release.updater_type, AppUpdateDeliveryKind::Manual);
@@ -649,7 +644,7 @@ async fn install_resolves_a_same_channel_version_before_any_update_check() {
             "v2.15.1",
             false,
             vec![asset(
-                "latest_windows.json",
+                "VRCX-0_2.15.1_windows_x86_64_setup.exe",
                 "uploaded",
                 "https://example.test/latest_windows.json",
             )],
@@ -679,7 +674,7 @@ async fn only_the_startup_check_auto_installs_an_available_update() {
             "v2.15.1",
             false,
             vec![asset(
-                "latest_windows.json",
+                "VRCX-0_2.15.1_windows_x86_64_setup.exe",
                 "uploaded",
                 "https://example.test/latest_windows.json",
             )],
@@ -692,6 +687,23 @@ async fn only_the_startup_check_auto_installs_an_available_update() {
 
     context.runtime.run_check_cycle(true).await;
     assert_eq!(context.port.install_count.load(AtomicOrdering::Relaxed), 1);
+}
+
+#[tokio::test]
+async fn missing_digest_falls_back_without_download() {
+    let mut context = app_update_test_context([]);
+    let inner = Arc::get_mut(&mut context.runtime.inner).unwrap();
+    let mut installer = asset("VRCX-0_2.15.1_windows_x86_64_setup.exe", "uploaded", "https://example.test/installer.exe");
+    installer.digest = None;
+    inner.release_catalog = Arc::new(TestAppUpdateReleaseCatalog {
+        releases: vec![release("v2.15.1", false, vec![installer])],
+    });
+    let snapshot = context.runtime.run_check_cycle(true).await;
+    assert!(snapshot.has_available_update);
+    assert_eq!(snapshot.release.unwrap().updater_type, AppUpdateDeliveryKind::Manual);
+    assert_eq!(context.port.check_count.load(AtomicOrdering::Relaxed), 0);
+    assert_eq!(context.port.download_count.load(AtomicOrdering::Relaxed), 0);
+    assert_eq!(context.port.install_count.load(AtomicOrdering::Relaxed), 0);
 }
 
 #[tokio::test]

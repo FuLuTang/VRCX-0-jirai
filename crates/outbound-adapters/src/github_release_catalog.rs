@@ -48,6 +48,8 @@ struct GitHubReleaseAsset {
     name: Option<String>,
     #[serde(default)]
     browser_download_url: Option<String>,
+    digest: Option<String>,
+    size: Option<u64>,
 }
 
 impl From<GitHubReleaseAsset> for AppUpdateCatalogAsset {
@@ -56,6 +58,8 @@ impl From<GitHubReleaseAsset> for AppUpdateCatalogAsset {
             state: asset.state,
             name: asset.name,
             browser_download_url: asset.browser_download_url,
+            digest: asset.digest,
+            size: asset.size,
         }
     }
 }
@@ -128,13 +132,16 @@ mod tests {
     fn catalog_response_maps_github_json_to_application_releases() {
         let releases = parse_catalog_response(
             200,
-            r#"[{"tag_name":"v2.15.0","prerelease":false,"assets":[{"state":"uploaded","name":"latest_windows.json","browser_download_url":"https://example.test/latest.json"}]}]"#,
+            r#"[{"tag_name":"v2.15.0","prerelease":false,"assets":[{"state":"uploaded","size":123,"digest":"sha256:abc","name":"latest_windows.json","browser_download_url":"https://example.test/latest.json"}]}]"#,
         )
         .unwrap();
 
         assert_eq!(releases.len(), 1);
         assert_eq!(releases[0].tag_name.as_deref(), Some("v2.15.0"));
         assert_eq!(releases[0].assets.len(), 1);
+        let asset = &releases[0].assets[0];
+        assert_eq!(asset.size, Some(123));
+        assert_eq!(asset.digest.as_deref(), Some("sha256:abc"));
         assert_eq!(
             releases[0].assets[0].browser_download_url.as_deref(),
             Some("https://example.test/latest.json")

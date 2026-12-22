@@ -61,6 +61,8 @@ pub struct AppUpdateCatalogAsset {
     pub state: Option<String>,
     pub name: Option<String>,
     pub browser_download_url: Option<String>,
+    pub digest: Option<String>,
+    pub size: Option<u64>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -94,6 +96,12 @@ pub struct AppUpdateReleaseSnapshot {
     pub manifest_url: String,
     pub target: String,
     pub updater_type: AppUpdateDeliveryKind,
+    #[serde(skip)]
+    #[specta(skip)]
+    pub digest: Option<String>,
+    #[serde(skip)]
+    #[specta(skip)]
+    pub size: Option<u64>,
 }
 
 #[derive(Clone, Debug, Serialize, specta::Type)]
@@ -232,11 +240,16 @@ async fn run_check_inner(context: &AppUpdateCheckContext<'_>) -> Result<CheckOut
                 "No newer installable release was found.",
             ));
         }
+        if release.updater_type == AppUpdateDeliveryKind::Manual {
+            return Ok(update_available_outcome(release, "A newer release is available; install it manually."));
+        }
 
         let manifest_check = context
             .port
             .check(UpdaterCheckRequest {
                 manifest_url: release.manifest_url.clone(),
+                digest: release.digest.clone(),
+                size: release.size,
                 target: target.to_string(),
                 current_version: context.app_version.to_string(),
                 expected_version: release.canonical_version.clone(),
@@ -664,6 +677,8 @@ impl AppUpdateRuntime {
         let proxy = load_updater_proxy_url(self.inner.config.as_ref());
         let request = UpdaterCheckRequest {
             manifest_url: release.manifest_url.clone(),
+            digest: release.digest.clone(),
+            size: release.size,
             target: release.target.clone(),
             current_version: self.inner.build.app_version.clone(),
             expected_version: release.canonical_version.clone(),

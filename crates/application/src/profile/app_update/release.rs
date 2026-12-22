@@ -146,47 +146,36 @@ pub(super) fn is_stable_release_newer_than_preview_build(
         .unwrap_or(false)
 }
 
-fn manifest_asset_name_for_target(target: &str) -> Option<&'static str> {
-    if target.starts_with("windows-") {
-        Some("latest_windows.json")
-    } else if target.starts_with("linux-") || target.starts_with("macos-") {
-        Some("latest_linux_and_macos.json")
-    } else {
-        None
+fn resolve_installer_asset<'a>(assets: &'a [AppUpdateCatalogAsset], target: &str, version: &str) -> Option<&'a AppUpdateCatalogAsset> {
+    if target != "windows-x86_64-stable" {
+        return None;
     }
-}
-
-fn resolve_manifest_asset(assets: &[AppUpdateCatalogAsset], target: &str) -> Option<String> {
-    let manifest_name = manifest_asset_name_for_target(target)?;
-    assets
-        .iter()
-        .find(|asset| {
-            asset.state.as_deref() == Some("uploaded")
-                && asset.name.as_deref() == Some(manifest_name)
-        })
-        .and_then(|asset| asset.browser_download_url.clone())
-        .filter(|url| !url.trim().is_empty())
+    let name = format!("VRCX-0_{version}_windows_x86_64_setup.exe");
+    assets.iter().find(|asset| {
+        asset.state.as_deref() == Some("uploaded")
+            && asset.name.as_deref() == Some(name.as_str())
+            && asset.browser_download_url.as_deref().is_some_and(|url| !url.trim().is_empty())
+            && asset.digest.as_deref().is_some_and(|digest| {
+                digest.strip_prefix("sha256:").is_some_and(|hex|
+                    hex.len() == 64 && hex.bytes().all(|byte| byte.is_ascii_hexdigit()))
+            })
+    })
 }
 
 pub(super) fn normalize_release(
     release: &AppUpdateCatalogRelease,
     target: Option<&str>,
-    require_installer_asset: bool,
+    _require_installer_asset: bool,
 ) -> Option<AppUpdateReleaseSnapshot> {
     let tag_name = release.tag_name.clone().unwrap_or_default();
     let parsed = parse_release_version(&tag_name)?;
     if release.prerelease != (parsed.channel == AppUpdateChannel::Beta) {
         return None;
     }
-    let manifest = target.and_then(|target| {
-        resolve_manifest_asset(&release.assets, target).map(|url| (url, target.to_string()))
-    });
-    if require_installer_asset && manifest.is_none() {
-        return None;
-    }
-    let (manifest_url, resolved_target, updater_type) = match manifest {
-        Some((url, target)) => (url, target, AppUpdateDeliveryKind::Tauri),
-        None => (String::new(), String::new(), AppUpdateDeliveryKind::Manual),
+    let installer = target.and_then(|target| resolve_installer_asset(&release.assets, target, &parsed.canonical_version));
+    let (manifest_url, resolved_target, updater_type, digest, size) = match installer {
+        Some(asset) => (asset.browser_download_url.clone().unwrap_or_default(), target.unwrap_or_default().to_string(), AppUpdateDeliveryKind::Tauri, asset.digest.clone(), asset.size),
+        None => (String::new(), String::new(), AppUpdateDeliveryKind::Manual, None, None),
     };
     let display_name = release
         .name
@@ -206,5 +195,7 @@ pub(super) fn normalize_release(
         manifest_url,
         target: resolved_target,
         updater_type,
+        digest,
+        size,
     })
 }
