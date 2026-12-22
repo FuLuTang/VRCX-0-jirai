@@ -1,4 +1,7 @@
-import type { GameLogRowOutput } from '@/platform/tauri/bindings';
+import type {
+    JiraiPairRow,
+    JiraiPairLocation
+} from '@/platform/tauri/bindings';
 import { isRealInstance } from '@/shared/utils/location';
 
 export type PairRow = {
@@ -24,7 +27,7 @@ type Span = {
 };
 
 export function logSpans(
-    rows: readonly GameLogRowOutput[],
+    rows: readonly JiraiPairRow[],
     person: Person
 ): Span[] {
     const pending = new Map<
@@ -33,7 +36,7 @@ export function logSpans(
     >();
     const spans: Span[] = [];
     for (const row of [...rows].sort(
-        (a, b) => Date.parse(a.created_at) - Date.parse(b.created_at)
+        (a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt)
     )) {
         const id = (row.userId || '').trim();
         const byName =
@@ -43,7 +46,7 @@ export function logSpans(
             row.displayName === person.label;
         if ((id !== person.id && !byName) || !isRealInstance(row.location))
             continue;
-        const at = Date.parse(row.created_at);
+        const at = Date.parse(row.createdAt);
         if (!Number.isFinite(at)) continue;
         if (row.type === 'OnPlayerJoined') {
             pending.set(row.location, { startMs: at, nameMatched: byName });
@@ -126,9 +129,9 @@ export function mergePairOverlaps(log: PairRow[], feed: PairRow[]): PairRow[] {
     return result;
 }
 
-export function locationSpans(rows: readonly GameLogRowOutput[]) {
+export function locationSpans(rows: readonly JiraiPairLocation[]) {
     return rows.flatMap((row) => {
-        const startMs = Date.parse(row.created_at),
+        const startMs = Date.parse(row.createdAt),
             duration = Number(row.time);
         if (
             !row.location ||

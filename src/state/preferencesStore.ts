@@ -316,6 +316,7 @@ export const DEFAULT_PREFERENCES = Object.freeze({
     showNewDashboardButton: true,
     navPeekOnHover: true,
     recentActionCooldownEnabled: false,
+    enhancedInfoFetchEnabled: true,
     autoDeclineFriendRequests: false,
     autoDeclineGroupInvites: 'Off',
     recentActionCooldownMinutes: 60,
@@ -502,6 +503,7 @@ export function normalizePreferenceSnapshot(snapshot: unknown = {}) {
         recentActionCooldownEnabled: normalizeBool(
             next.recentActionCooldownEnabled
         ),
+        enhancedInfoFetchEnabled: normalizeBool(next.enhancedInfoFetchEnabled),
         autoDeclineFriendRequests: normalizeBool(
             next.autoDeclineFriendRequests
         ),

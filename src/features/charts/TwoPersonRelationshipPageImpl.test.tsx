@@ -37,6 +37,7 @@ vi.mock('@/repositories/feedRepository', () => ({
 }));
 vi.mock('@/platform/tauri/bindings', () => ({
     commands: {
+        appJiraiPairCopresence: mocks.pair,
         appSeenPlayersSearch: mocks.seen,
         appGameLogQuery: vi
             .fn()
@@ -48,14 +49,12 @@ vi.mock('@/repositories/userProfileRepository', () => ({
         getUserProfile: mocks.profile
     }
 }));
-vi.mock('@tauri-apps/api/core', () => ({
-    invoke: mocks.pair
-}));
+
 vi.mock('@/services/dialogService', () => ({ openWorldDialog: vi.fn() }));
 vi.mock('@/components/Location', () => ({ Location: () => null }));
 vi.mock('@/ui/shadcn/tooltip', () => ({
     Tooltip: ({ children }: { children: ReactNode }) => children,
-    TooltipTrigger: ({ children }: { children: ReactNode }) => children,
+    TooltipTrigger: ({ render }: { render: ReactNode }) => render,
     TooltipContent: () => null
 }));
 
@@ -97,11 +96,11 @@ describe('two-person local-history selection', () => {
         await userEvent.click(visitor);
         await waitFor(() =>
             expect(mocks.pair).toHaveBeenCalledWith(
-                'app__jirai_pair_copresence',
-                expect.objectContaining({
-                    leftName: 'Friendly',
-                    rightName: 'Visitor'
-                })
+                'usr_local',
+                'Friendly',
+                directId,
+                'Visitor',
+                []
             )
         );
         expect(mocks.profile).toHaveBeenCalledTimes(1);

@@ -33,22 +33,27 @@ describe('raw enhanced profile requests', () => {
     it('retains a committed status receipt when public Bio is rate limited', async () => {
         vi.mocked(commands.appVrchatUserGet).mockResolvedValue({
             status: 200,
-            data: '{"id":"usr_partial_saved","$jiraiStatusUpdated":true}'
+            data: '{"id":"usr_partial_saved"}',
+            receipt: { statusUpdated: true, bioUpdated: false }
         });
         vi.mocked(commands.appVrchatUserProfileGet).mockResolvedValue({
             status: 429,
             data: '{}',
             retryAfter: '12'
         });
+        const onReceipt = vi.fn();
         const pending = expect(
-            fetchRawProfile({ userId: 'usr_partial_saved' })
+            fetchRawProfile({ userId: 'usr_partial_saved', onReceipt })
         ).rejects.toMatchObject({
             status: 429,
-            retryAfter: '12',
-            $jiraiStatusUpdated: true
+            retryAfter: '12'
         });
         await vi.runAllTimersAsync();
         await pending;
+        expect(onReceipt).toHaveBeenCalledWith({
+            statusUpdated: true,
+            bioUpdated: false
+        });
         vi.mocked(commands.appVrchatUserProfileGet).mockResolvedValue({
             status: 200,
             data: '{}'
@@ -115,16 +120,17 @@ describe('raw enhanced profile requests', () => {
     it('uses authoritative public Bio and passes the native committed-change receipt', async () => {
         vi.mocked(commands.appVrchatUserGet).mockResolvedValue({
             status: 200,
-            data: '{"id":"usr_public","bio":"stale","status":"active","statusDescription":"visible","$jiraiStatusUpdated":true}'
+            data: '{"id":"usr_public","bio":"stale","status":"active","statusDescription":"visible"}',
+            receipt: { statusUpdated: true, bioUpdated: false }
         });
         vi.mocked(commands.appVrchatUserProfileGet).mockResolvedValue({
             status: 200,
-            data: '{"bio":"canonical","$jiraiBioUpdated":true}'
+            data: '{"bio":"canonical"}',
+            receipt: { statusUpdated: false, bioUpdated: true }
         });
         expect(await fetchWithTimers({ userId: 'usr_public' })).toMatchObject({
             bio: 'canonical',
-            $jiraiBioUpdated: true,
-            $jiraiStatusUpdated: true,
+            receipt: { bioUpdated: true, statusUpdated: true },
             statusDescription: 'visible'
         });
         expect(commands.appVrchatUserProfileGet).toHaveBeenCalledWith({

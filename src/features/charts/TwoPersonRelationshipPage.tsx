@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -21,10 +20,10 @@ function ChartPageFallback() {
     );
 }
 
-export function TwoPersonRelationshipPage(props) {
+export function TwoPersonRelationshipPage() {
     return (
         <Suspense fallback={<ChartPageFallback />}>
-            <TwoPersonRelationshipPageImpl {...props} />
+            <TwoPersonRelationshipPageImpl />
         </Suspense>
     );
 }

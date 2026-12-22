@@ -81,7 +81,7 @@ pub fn mutual_graph_extras_get(
     let user_prefix = normalize_user_table_prefix(&normalize_text(owner_user_id))?;
     ensure_user_store_tables(db, &user_prefix)?;
     let tracked_users = db.execute(
-        &format!("SELECT user_id, display_name, added_at FROM {user_prefix}_tracked_nonfriends ORDER BY added_at DESC, user_id"),
+        &format!("SELECT user_id, display_name, added_at FROM {user_prefix}_tracked_nonfriends t WHERE NOT EXISTS (SELECT 1 FROM {user_prefix}_friend_log_current f WHERE f.user_id = t.user_id) ORDER BY added_at DESC, user_id"),
         &Default::default(),
     )?.into_iter().filter_map(|row| {
         let user_id = row_string(&row, 0);
@@ -463,7 +463,7 @@ fn prune_missing_current_users(
 ) -> Result<(), Error> {
     let mut keep: HashSet<String> = scope_ids.iter().map(normalize_text).collect();
     for row in tx.execute(
-        &format!("SELECT user_id FROM {user_prefix}_tracked_nonfriends"),
+        &format!("SELECT user_id FROM {user_prefix}_tracked_nonfriends t WHERE NOT EXISTS (SELECT 1 FROM {user_prefix}_friend_log_current f WHERE f.user_id = t.user_id)"),
         &Default::default(),
     )? {
         keep.insert(row_string(&row, 0));

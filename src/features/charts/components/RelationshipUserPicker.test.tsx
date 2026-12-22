@@ -7,6 +7,7 @@ import {
     waitFor,
     within
 } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -24,7 +25,15 @@ vi.mock('react-i18next', () => ({
     })
 }));
 
-afterEach(cleanup);
+const seen = vi.hoisted(() => vi.fn().mockResolvedValue([]));
+vi.mock('@/platform/tauri/bindings', () => ({
+    commands: { appSeenPlayersSearch: seen }
+}));
+const lookup = async () => null;
+afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+});
 
 const options: RelationshipUserOption[] = [
     { id: 'usr_11111111-1111-1111-1111-111111111111', label: 'Sora' },
@@ -40,9 +49,13 @@ function renderPicker(excludeUserId = '') {
             <RelationshipUserPicker
                 value={value}
                 options={options}
-                excludeUserId={excludeUserId}
+                excludedId={excludeUserId}
+                lookup={lookup}
+                selectedLabel={
+                    options.find((o) => o.id === value)?.label ?? value
+                }
                 placeholder="Select person"
-                onValueChange={(next) => {
+                onSelect={(next) => {
                     onValueChange(next);
                     setValue(next);
                 }}
@@ -58,10 +71,26 @@ function renderPicker(excludeUserId = '') {
 }
 
 describe('RelationshipUserPicker', () => {
+    it.each(['AbortError', 'CancelledError', 'DatabaseError'])(
+        'handles seen search %s',
+        async (name) => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const error = Object.assign(new Error('search failed'), { name });
+            seen.mockClear().mockRejectedValueOnce(error);
+            const { input } = renderPicker();
+            fireEvent.change(input, { target: { value: 'Sor' } });
+            await waitFor(() => expect(seen).toHaveBeenCalledWith('Sor', 50));
+            if (name === 'DatabaseError')
+                expect(warn).toHaveBeenCalledWith(
+                    expect.stringContaining('Seen players'),
+                    { queryLength: 3, error }
+                );
+            else expect(warn).not.toHaveBeenCalled();
+        }
+    );
     it('filters to display names containing the typed text', async () => {
         const { input } = renderPicker();
-        fireEvent.click(input);
-        fireEvent.change(input, { target: { value: 'S' } });
+        await userEvent.type(input, 'S');
 
         await waitFor(() => {
             const list = screen.getByRole('listbox');
@@ -73,8 +102,7 @@ describe('RelationshipUserPicker', () => {
 
     it('matches an ID fragment independent of display name', async () => {
         const { input } = renderPicker();
-        fireEvent.click(input);
-        fireEvent.change(input, { target: { value: '22222222' } });
+        await userEvent.type(input, '22222222');
 
         await waitFor(() => {
             const list = screen.getByRole('listbox');
@@ -86,11 +114,10 @@ describe('RelationshipUserPicker', () => {
     it('offers and selects an unlisted complete user ID', async () => {
         const { input, onValueChange } = renderPicker();
         const id = 'usr_abcdef12-3456-7890-abcd-ef1234567890';
-        fireEvent.click(input);
-        fireEvent.change(input, { target: { value: id } });
+        await userEvent.type(input, id);
 
         const option = await screen.findByText('Use this ID: ' + id);
-        fireEvent.click(option);
+        await userEvent.click(option);
 
         await waitFor(() => expect(onValueChange).toHaveBeenCalledWith(id));
         expect(input.value).toBe(id);
@@ -98,8 +125,7 @@ describe('RelationshipUserPicker', () => {
 
     it('excludes the person selected on the other side', async () => {
         const { input } = renderPicker(options[0].id);
-        fireEvent.click(input);
-        fireEvent.change(input, { target: { value: 'S' } });
+        await userEvent.type(input, 'S');
 
         await waitFor(() => {
             const list = screen.getByRole('listbox');

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useFriendRosterStore } from '@/state/friendRosterStore';
+import { usePreferencesStore } from '@/state/preferencesStore';
 import { useTrackedNonfriendsStore } from '@/state/trackedNonfriendsStore';
 
 import type { EnhancedProfileFetchExecutor } from './enhancedProfileFetchExecutor';
@@ -69,7 +70,8 @@ let disposers: Array<() => void> = [];
 beforeEach(() => {
     mocks.accountId = 'usr_owner';
     mocks.generation = 1;
-    mocks.getBool.mockReset().mockResolvedValue(true);
+    usePreferencesStore.getState().hydratePreferences({});
+    mocks.getBool.mockReset();
     mocks.execute.mockReset().mockResolvedValue({ status: 'completed' });
     mocks.startup.mockReset().mockResolvedValue({ status: 'completed' });
 });
@@ -117,25 +119,21 @@ describe('application-owned enhanced fetch', () => {
             phase: 'completed'
         });
     });
-    it('does not read config on bootstrap; reads it only for a completed baseline', async () => {
+    it('waits for a completed baseline', async () => {
         disposers.push(initializeEnhancedInfoFetch());
         expect(mocks.getBool).not.toHaveBeenCalled();
         mocks.baseline?.('usr_owner', 'periodic');
         await vi.waitFor(() => expect(mocks.execute).toHaveBeenCalledTimes(1));
         expect(getEnhancedInfoFetchSnapshot().source).toBe('periodic');
     });
-    it('contains configuration failures and honors disabled automatic collection', async () => {
+    it('reacts to store changes after baseline', async () => {
+        usePreferencesStore.setState({ enhancedInfoFetchEnabled: false });
         disposers.push(initializeEnhancedInfoFetch());
-        mocks.getBool
-            .mockResolvedValueOnce(false)
-            .mockRejectedValueOnce(new Error('not initialized'));
-        const warning = vi.spyOn(console, 'warn').mockImplementation(() => {});
         mocks.baseline?.('usr_owner', 'startup');
         await Promise.resolve();
-        mocks.baseline?.('usr_owner', 'reconnect');
-        await vi.waitFor(() => expect(warning).toHaveBeenCalled());
         expect(mocks.execute).not.toHaveBeenCalled();
-        warning.mockRestore();
+        usePreferencesStore.setState({ enhancedInfoFetchEnabled: true });
+        await vi.waitFor(() => expect(mocks.execute).toHaveBeenCalledTimes(1));
     });
     it('merges an active sweep but strong-refreshes again after completion', async () => {
         let finish!: (value: { status: string }) => void;
@@ -215,7 +213,7 @@ describe('application-owned enhanced fetch', () => {
         disposers.push(initializeEnhancedInfoFetch());
         mocks.baseline?.('usr_owner', 'reconnect');
         await vi.waitFor(() => expect(mocks.execute).toHaveBeenCalledTimes(1));
-        expect(mocks.getBool).toHaveBeenCalled();
+        expect(mocks.getBool).not.toHaveBeenCalled();
     });
     it('queues exactly one new sweep when reconnecting during a sweep', async () => {
         disposers.push(initializeEnhancedInfoFetch());

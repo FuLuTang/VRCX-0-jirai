@@ -15,7 +15,7 @@ describe('tracked friend reconciliation', () => {
         useFriendRosterStore.setState(roster, true);
         useTrackedNonfriendsStore.setState(tracked, true);
     });
-    it('only removes matches for a ready roster of the current account', async () => {
+    it('never removes tracked users who become friends', () => {
         const remove = vi.fn().mockResolvedValue(true);
         useRuntimeStore.setState({
             auth: { ...runtime.auth, currentUserId: 'owner' }
@@ -42,8 +42,6 @@ describe('tracked friend reconciliation', () => {
             friendsById: { friend: { id: 'friend' } } as never
         });
         reconcileTrackedNonfriends();
-        expect(remove).toHaveBeenCalledTimes(1);
-        expect(remove).toHaveBeenCalledWith('owner', 'friend');
-        await Promise.resolve();
+        expect(remove).not.toHaveBeenCalled();
     });
 });

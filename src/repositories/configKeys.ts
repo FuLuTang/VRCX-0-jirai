@@ -14,6 +14,8 @@ const defineConfigKeys = <T extends Record<string, ConfigKeyDefinition>>(
     keys: T
 ): T => keys;
 
+export const ENHANCED_INFO_FETCH_KEY = 'enhancedInfoFetchEnabled';
+
 export const ConfigKeys = defineConfigKeys({
     // ── App Core ─────────────────────────────────────
     databaseVersion: { type: 'int', default: 0 },
@@ -255,7 +257,7 @@ export const ConfigKeys = defineConfigKeys({
     friendLogNotificationDot: { type: 'bool', default: true },
     hideUnfriends: { type: 'bool', default: false },
     profileBioScanEnabled: { type: 'bool', default: false },
-    enhancedInfoFetchEnabled: { type: 'bool', default: true },
+    [ENHANCED_INFO_FETCH_KEY]: { type: 'bool', default: true },
     relationshipRecommendationOverlayEnabled: { type: 'bool', default: true },
     recentActionCooldownEnabled: { type: 'bool', default: false },
     recentActionCooldownMinutes: { type: 'int', default: 60 },

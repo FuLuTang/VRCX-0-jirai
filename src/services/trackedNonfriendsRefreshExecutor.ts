@@ -1,3 +1,4 @@
+import { isCurrentFriend } from '@/state/jiraiTrackedVisibility';
 import { useRuntimeStore } from '@/state/runtimeStore';
 import { useTrackedNonfriendsStore } from '@/state/trackedNonfriendsStore';
 
@@ -95,7 +96,9 @@ export function createTrackedNonfriendsRefreshExecutor(
             };
         }
 
-        const entries = dependencies.getEntries();
+        const entries = dependencies
+            .getEntries()
+            .filter(({ userId }) => !isCurrentFriend(accountId, userId));
         if (!entries.length) {
             return {
                 status: 'skipped',
@@ -118,6 +121,7 @@ export function createTrackedNonfriendsRefreshExecutor(
                     )
                 };
             }
+            if (isCurrentFriend(accountId, entry.userId)) continue;
             if (!dependencies.isTracked(entry.userId)) {
                 skippedRemoved += 1;
                 continue;
@@ -133,6 +137,7 @@ export function createTrackedNonfriendsRefreshExecutor(
                     )
                 };
             }
+            if (isCurrentFriend(accountId, entry.userId)) continue;
             if (!dependencies.isTracked(entry.userId)) {
                 skippedRemoved += 1;
                 continue;
@@ -156,6 +161,7 @@ export function createTrackedNonfriendsRefreshExecutor(
             refreshed += 1;
             context.profiles?.set(entry.userId, profile);
             nextRequestAt = Date.now() + REFRESH_INTERVAL_MS;
+            if (isCurrentFriend(accountId, entry.userId)) continue;
             if (!dependencies.isTracked(entry.userId)) {
                 skippedRemoved += 1;
                 continue;

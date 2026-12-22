@@ -18,11 +18,10 @@ describe('profileFetchExecutor', () => {
     it('counts an already saved status once across a public Bio retry', async () => {
         const getUserProfile = vi
             .fn()
-            .mockRejectedValueOnce(
-                Object.assign(createRequestError('limited', 429, 'profile/a'), {
-                    $jiraiStatusUpdated: true
-                })
-            )
+            .mockImplementationOnce(async ({ onReceipt }) => {
+                onReceipt({ statusUpdated: true, bioUpdated: false });
+                throw createRequestError('limited', 429, 'profile/a');
+            })
             .mockResolvedValue({
                 bio: 'bio',
                 status: 'active',
@@ -404,8 +403,7 @@ describe('profileFetchExecutor', () => {
                 bio: 'canonical',
                 status: 'active',
                 statusDescription: '',
-                $jiraiBioUpdated: true,
-                $jiraiStatusUpdated: true
+                receipt: { bioUpdated: true, statusUpdated: true }
             }),
             reconcile: vi
                 .fn()

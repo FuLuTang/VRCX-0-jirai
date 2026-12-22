@@ -6,6 +6,7 @@ use tauri::State;
 
 use crate::error::AppError;
 use crate::state::AppState;
+use vrcx_0_contracts::jirai::ProfileFetchResponse;
 use vrcx_0_contracts::vrchat_api::VrchatResponse;
 use vrcx_0_core::json::RawJson;
 
@@ -19,7 +20,7 @@ use super::types::{
 pub async fn app__vrchat_user_profile_get(
     state: State<'_, AppState>,
     input: VrchatUserProfileInput,
-) -> Result<VrchatResponse, AppError> {
+) -> Result<ProfileFetchResponse, AppError> {
     state
         .runtime_host()
         .vrchat_remote()
@@ -47,7 +48,7 @@ pub async fn app__vrchat_current_user_profile_update(
 pub async fn app__vrchat_user_get(
     state: State<'_, AppState>,
     input: VrchatUserInput,
-) -> Result<VrchatResponse, AppError> {
+) -> Result<ProfileFetchResponse, AppError> {
     Ok(state
         .runtime_host()
         .get_user_via_cache(input.user_id, input.force, input.dialog, input.is_friend)

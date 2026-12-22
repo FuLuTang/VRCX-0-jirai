@@ -181,6 +181,7 @@ export function createProfileFetchExecutor(
             publish({ userId, displayName: target.displayName });
             let profile = context.profiles?.get(userId);
             let statusReceiptCounted = false;
+            let statusCommitted = false;
             for (let attempt = 0; attempt < 2; attempt += 1) {
                 if (profile) break;
                 abortIfNeeded(context.signal);
@@ -193,10 +194,17 @@ export function createProfileFetchExecutor(
                         )
                     };
                 try {
+                    if (!target.isFriend && dependencies.getFriends()[userId]) {
+                        processed += 1;
+                        return;
+                    }
                     profile = await dependencies.getUserProfile({
                         userId,
                         force: true,
                         isFriend: target.isFriend,
+                        onReceipt: (receipt) => {
+                            statusCommitted ||= receipt.statusUpdated;
+                        },
                         signal: context.signal
                     });
                     break;
@@ -210,11 +218,7 @@ export function createProfileFetchExecutor(
                                 'workflow.skip.profile_fetch_no_account'
                             )
                         };
-                    if (
-                        isRecord(error) &&
-                        error.$jiraiStatusUpdated === true &&
-                        !statusReceiptCounted
-                    ) {
+                    if (statusCommitted && !statusReceiptCounted) {
                         statusUpdated += 1;
                         statusReceiptCounted = true;
                     }
@@ -259,7 +263,7 @@ export function createProfileFetchExecutor(
             if (profile) {
                 // A failed public-Bio request can follow an already committed
                 // status update. Keep its receipt across retries for this user.
-                if (statusReceiptCounted) profile.$jiraiStatusUpdated = true;
+                statusCommitted ||= profile.receipt?.statusUpdated ?? false;
                 const hasBio = typeof profile.bio === 'string';
                 const hasStatus =
                     typeof profile.status === 'string' &&
@@ -267,8 +271,8 @@ export function createProfileFetchExecutor(
                 if (!hasBio || !hasStatus) {
                     incomplete += 1;
                 }
-                if (profile.$jiraiBioUpdated) bioUpdated += 1;
-                if (profile.$jiraiStatusUpdated && !statusReceiptCounted)
+                if (profile.receipt?.bioUpdated) bioUpdated += 1;
+                if (statusCommitted && !statusReceiptCounted)
                     statusUpdated += 1;
                 let stored = true;
                 try {
@@ -289,18 +293,15 @@ export function createProfileFetchExecutor(
                                   }
                                 : {})
                         });
-                        if (result.bioUpdated && !profile.$jiraiBioUpdated)
+                        if (result.bioUpdated && !profile.receipt?.bioUpdated)
                             bioUpdated += 1;
-                        if (
-                            result.statusUpdated &&
-                            !profile.$jiraiStatusUpdated
-                        )
+                        if (result.statusUpdated && !statusCommitted)
                             statusUpdated += 1;
                         if (
                             !result.bioUpdated &&
                             !result.statusUpdated &&
-                            !profile.$jiraiBioUpdated &&
-                            !profile.$jiraiStatusUpdated
+                            !profile.receipt?.bioUpdated &&
+                            !statusCommitted
                         )
                             unchanged += 1;
                     }
@@ -314,6 +315,7 @@ export function createProfileFetchExecutor(
                         };
                     if (
                         !target.isFriend &&
+                        !dependencies.getFriends()[userId] &&
                         dependencies.updateName &&
                         profile.displayName?.trim()
                     ) {

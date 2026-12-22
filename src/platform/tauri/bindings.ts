@@ -1816,7 +1816,7 @@ export const commands = {
         feedLocations: string[],
         options?: InvokeOptions
     ) =>
-        __TAURI_INVOKE<JsonValue>(
+        __TAURI_INVOKE<JiraiPairOutput>(
             'app__jirai_pair_copresence',
             { leftId, leftName, rightId, rightName, feedLocations },
             options
@@ -3937,7 +3937,7 @@ export const commands = {
             options
         ),
     appVrchatUserGet: (input: VrchatUserInput, options?: InvokeOptions) =>
-        __TAURI_INVOKE<HttpApiExecuteResponse>(
+        __TAURI_INVOKE<ProfileFetchResponse>(
             'app__vrchat_user_get',
             { input },
             options
@@ -3952,7 +3952,7 @@ export const commands = {
         input: VrchatUserProfileInput,
         options?: InvokeOptions
     ) =>
-        __TAURI_INVOKE<HttpApiExecuteResponse>(
+        __TAURI_INVOKE<ProfileFetchResponse>(
             'app__vrchat_user_profile_get',
             { input },
             options
@@ -8849,6 +8849,30 @@ export type InviteMessageType =
     | 'requestResponse'
     | 'response';
 
+export type JiraiPairLocation = {
+    rowId: number;
+    createdAt: string;
+    type: string;
+    location: string;
+    time: number;
+    worldName: string;
+};
+
+export type JiraiPairOutput = {
+    rows: JiraiPairRow[];
+    locations: JiraiPairLocation[];
+};
+
+export type JiraiPairRow = {
+    rowId: number;
+    createdAt: string;
+    type: string;
+    location: string;
+    time: number;
+    displayName: string;
+    userId: string;
+};
+
 export type LaunchProfileCheck =
     | { status: 'available' }
     | { status: 'alreadyRunning'; profile: number }
@@ -9806,6 +9830,10 @@ export type ProfileFeedReconcileOutput = {
     bioUpdated: boolean;
     statusUpdated: boolean;
 };
+
+export type ProfileFetchResponse = {
+    receipt?: ProfileFeedReconcileOutput | null;
+} & HttpApiExecuteResponse;
 
 export type ProfileRestoreAppVersionCheck = 'compatible';
 

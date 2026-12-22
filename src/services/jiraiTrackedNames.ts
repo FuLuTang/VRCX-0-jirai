@@ -2,6 +2,7 @@ import { userFactKey } from '@/domain/users/userFacts';
 import { commands } from '@/platform/tauri/bindings';
 import { unwrapVrchatResponse } from '@/repositories/vrchatRequest';
 import { isRecord } from '@/shared/utils/record';
+import { isCurrentFriend } from '@/state/jiraiTrackedVisibility';
 import { useRuntimeStore } from '@/state/runtimeStore';
 import { useTrackedNonfriendsStore } from '@/state/trackedNonfriendsStore';
 import { useUserFactsStore } from '@/state/userFactsStore';
@@ -40,7 +41,8 @@ export function refreshTrackedNames(
                         generation &&
                     tracked.currentUserId === accountId &&
                     tracked.loadStatus === 'ready' &&
-                    tracked.isTracked(userId)
+                    tracked.isTracked(userId) &&
+                    !isCurrentFriend(accountId, userId)
                 );
             };
             try {

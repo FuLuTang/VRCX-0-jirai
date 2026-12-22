@@ -4,6 +4,7 @@ import {
     commands,
     type RuntimeBackgroundJobSnapshot
 } from '@/platform/tauri/bindings';
+import { subscribeAuthenticatedRuntimeEnhancedBaseline } from '@/services/authenticatedRuntimeService';
 import { useRuntimeStore } from '@/state/runtimeStore';
 
 // No deadline is synthesized: nextRunAt is copied from native job telemetry.
@@ -22,11 +23,13 @@ export function useEnhancedFetchSchedule(open: boolean, accountId: string) {
     useEffect(() => {
         if (!open || !accountId || generation == null) return;
         let disposed = false;
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        async function poll() {
+        let revision = 0;
+        async function refresh() {
+            const current = ++revision;
             try {
                 const result =
                     await commands.appBackendRuntimeCombinedSnapshotGet();
+                if (disposed || current !== revision) return;
                 const nativeSession = result.authenticatedSession.session;
                 if (
                     !disposed &&
@@ -44,16 +47,30 @@ export function useEnhancedFetchSchedule(open: boolean, accountId: string) {
                     });
                 } else if (!disposed)
                     setState({ scope, jobs: [], error: false });
-            } catch {
-                if (!disposed) setState({ scope, jobs: [], error: true });
-            } finally {
-                if (!disposed) timer = setTimeout(() => void poll(), 10_000);
+            } catch (error) {
+                if (!disposed && current === revision) {
+                    console.warn(
+                        'Failed to read enhanced fetch schedule:',
+                        error
+                    );
+                    setState({ scope, jobs: [], error: true });
+                }
             }
         }
-        void poll();
+        // Only the combined snapshot exposes job deadlines. Refresh on baseline events, not a timer.
+        let replayed = false;
+        const unsubscribe = subscribeAuthenticatedRuntimeEnhancedBaseline(
+            (userId) => {
+                if (userId === accountId) {
+                    replayed = true;
+                    void refresh();
+                }
+            }
+        );
+        if (!replayed) void refresh();
         return () => {
             disposed = true;
-            clearTimeout(timer);
+            unsubscribe();
         };
     }, [open, accountId, generation, endpoint, scope]);
     return open && state?.scope === scope ? state : null;

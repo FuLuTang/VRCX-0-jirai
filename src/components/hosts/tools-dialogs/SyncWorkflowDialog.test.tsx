@@ -23,11 +23,19 @@ const service = vi.hoisted(() => ({
 }));
 const controls = vi.hoisted(() => ({
     enabled: true,
-    getBool: vi.fn(),
     jobs: [] as import('@/platform/tauri/bindings').RuntimeBackgroundJobSnapshot[]
 }));
-vi.mock('@/repositories/configRepository', () => ({
-    default: { getBool: controls.getBool }
+vi.mock('@/state/preferencesStore', () => ({
+    usePreferencesStore: (
+        select: (state: {
+            preferencesHydrated: boolean;
+            enhancedInfoFetchEnabled: boolean;
+        }) => unknown
+    ) =>
+        select({
+            preferencesHydrated: true,
+            enhancedInfoFetchEnabled: controls.enabled
+        })
 }));
 vi.mock('@/services/useEnhancedFetchSchedule', () => ({
     useEnhancedFetchSchedule: () => ({ jobs: controls.jobs, error: false })
@@ -93,7 +101,6 @@ function publish(patch: Partial<EnhancedInfoFetchSnapshot>) {
 beforeEach(() => {
     vi.clearAllMocks();
     controls.enabled = true;
-    controls.getBool.mockImplementation(async () => controls.enabled);
     controls.jobs = [];
     service.run.mockResolvedValue(undefined);
     service.snapshot = {
