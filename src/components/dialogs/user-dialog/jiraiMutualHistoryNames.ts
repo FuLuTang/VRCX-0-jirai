@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react';
 
 import { isUserId } from '@/shared/constants/vrchatIds';
 
-function resolveDisplayNameCandidate(value: unknown, id: string): string {
+export function resolveDisplayNameCandidate(
+    value: unknown,
+    id: string
+): string {
     const name = typeof value === 'string' ? value.trim() : '';
     return !name || name === id || name === 'Unknown' || isUserId(name)
         ? ''
@@ -19,7 +22,8 @@ type Candidate = { name: string; time: number };
 export async function resolveMutualHistoryNames(
     ids: string[],
     owner: string,
-    endpoint: string
+    endpoint: string,
+    signal?: AbortSignal
 ) {
     const unique = [...new Set(ids.filter(Boolean))];
     const names: Record<string, string> = {};
@@ -39,7 +43,7 @@ export async function resolveMutualHistoryNames(
         if (name) names[id] = name;
     }
     const remaining = missing.filter((id) => !names[id]);
-    if (!remaining.length) return names;
+    if (signal?.aborted || !remaining.length) return names;
     const candidates: Record<string, Candidate> = {};
     const add = (id: string, value: unknown, date: string) => {
         const name = resolveDisplayNameCandidate(value, id);
@@ -65,6 +69,7 @@ export async function resolveMutualHistoryNames(
             add(row.userId, row.displayName, row.addedAt);
     // History queries are bounded and sequential to avoid flooding the local database.
     for (const id of remaining.filter((userId) => !candidates[userId])) {
+        if (signal?.aborted) return names;
         const rows = await friendLogHistoryRepository
             .getFriendLogHistory(owner, { targetUserId: id, limit: 50 })
             .catch(() => []);

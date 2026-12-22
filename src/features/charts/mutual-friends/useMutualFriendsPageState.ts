@@ -29,6 +29,7 @@ import { toast } from '@/services/toastService';
 import { useModalStore } from '@/state/modalStore';
 import { useMutualGraphRevisionStore } from '@/state/mutualGraphRevisionStore';
 
+import { useJiraiMutualGraphNames } from './jiraiMutualGraphNames';
 import { useMutualFriendsGraphFetch } from './useMutualFriendsGraphFetch';
 import { useMutualFriendsRuntime } from './useMutualFriendsRuntime';
 import { useMutualFriendsSharing } from './useMutualFriendsSharing';
@@ -87,7 +88,7 @@ export function useMutualFriendsPageState() {
         reloadToken: reloadToken + backfillRevision
     });
 
-    const baseGraph = useMemo(
+    const rawGraph = useMemo(
         () =>
             buildMutualFriendsBaseGraph(
                 snapshot.snapshotData.snapshot,
@@ -107,6 +108,22 @@ export function useMutualFriendsPageState() {
             snapshot.snapshotData.meta,
             snapshot.snapshotData.snapshot
         ]
+    );
+    const { fetchProgress, handleCancelFetch, handleFetchGraph } =
+        useMutualFriendsGraphFetch({
+            currentUserId,
+            trackedUserIds: snapshot.snapshotData.trackedUsers.map(
+                (user) => user.userId
+            ),
+            reloadSnapshot: snapshot.reloadSnapshot,
+            setDetail: snapshot.setDetail
+        });
+    const baseGraph = useJiraiMutualGraphNames(
+        rawGraph,
+        currentUserId,
+        snapshot.status === 'ready' &&
+            !fetchProgress.isFetching &&
+            !nodeRefreshId
     );
     const visibleBaseGraph = useMemo(
         () =>
@@ -246,15 +263,6 @@ export function useMutualFriendsPageState() {
         nodeImagesOnHover: true
     });
 
-    const { fetchProgress, handleCancelFetch, handleFetchGraph } =
-        useMutualFriendsGraphFetch({
-            currentUserId,
-            trackedUserIds: snapshot.snapshotData.trackedUsers.map(
-                (user) => user.userId
-            ),
-            reloadSnapshot: snapshot.reloadSnapshot,
-            setDetail: snapshot.setDetail
-        });
     const sharing = useMutualFriendsSharing(currentUserId);
 
     async function setTrackedUser(
