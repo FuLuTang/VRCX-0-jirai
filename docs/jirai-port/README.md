@@ -18,7 +18,7 @@
 | 拖图上传                 | 055c55b5           | `src/features/tools/useFeedImageDropIntake.ts`                                                                                                                           |
 | 自动加入开发者群         | a77c6cf6           | `src/services/jiraiDevGroupAutoJoinService.ts`                                                                                                                           |
 | 地雷主题                 | —                  | `src/features/themes/components/JiraiThemePicker.tsx`（社区主题 `jirai-kei-theme`）                                                                                      |
-| 更新                     | settings.js        | `crates/outbound-adapters/src/github_release_catalog.rs`                                                                                                                 |
+| 更新                     | settings.js        | `crates/outbound-adapters/src/github_release_catalog.rs`、`src-tauri/src/bootstrap/jirai_updater.rs`（直接下载 release 里的安装包，不用签名）                            |
 
 ## 没搬过来的旧功能
 
