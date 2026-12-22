@@ -1,5 +1,11 @@
 import type { FeedRowOutput } from '@/platform/tauri/bindings';
 
+import {
+    buildRelationshipDailyValues,
+    buildRelationshipSessions,
+    type RelationshipDailyValue
+} from './relationshipHistory';
+
 export type DayRange = { from: number; to: number }; // UTC days, half-open
 
 export function missingDayRanges(
@@ -19,7 +25,10 @@ export function missingDayRanges(
 
 export class TimelineDayCache {
     readonly loaded = new Set<number>();
-    readonly rows = new Map<string, FeedRowOutput>();
+    private values: RelationshipDailyValue[] = [];
+    get dailyValues(): readonly RelationshipDailyValue[] {
+        return this.values;
+    }
     private generation = 0;
 
     nextRequest() {
@@ -31,15 +40,24 @@ export class TimelineDayCache {
     clear() {
         this.generation += 1;
         this.loaded.clear();
-        this.rows.clear();
+        this.values = [];
     }
-    add(range: DayRange, rows: FeedRowOutput[]) {
+    // Missing ranges contain complete UTC days. Both session identity
+    // and daily aggregation use the end timestamp, so ranges are independent.
+    add(range: DayRange, rows: FeedRowOutput[], ownerId?: string) {
+        const next = buildRelationshipDailyValues(
+            buildRelationshipSessions(rows).filter(
+                (session) => session.userId !== ownerId
+            )
+        ).filter((value) => !this.loaded.has(value.day));
+        if (next.length) {
+            // Preserve newest-first order for display names and tied scores.
+            this.values = this.values
+                .concat(next)
+                .sort((a, b) => b.day - a.day);
+        }
         for (let day = range.from; day < range.to; day += 1)
             this.loaded.add(day);
-        for (const row of rows) {
-            const key = `${row.sourceRank}:${row.rowId}`;
-            this.rows.set(key, row);
-        }
     }
 }
 

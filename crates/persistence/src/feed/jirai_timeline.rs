@@ -11,6 +11,8 @@ use chrono::{DateTime, Timelike, Utc};
 use serde_json::Value;
 use std::collections::HashMap;
 
+const MAX_TIMELINE_PAGE_SIZE: i64 = 10_000;
+
 // Bounds are normalized to UTC; persisted timestamps are compared as strings.
 // Mixed offsets or precision in persisted data do not sort chronologically.
 fn normalize_bound(value: &str) -> Result<String, Error> {
@@ -39,8 +41,9 @@ pub fn relationship_timeline_range(
     let mut params = HashMap::new();
     params.insert("@from".into(), Value::String(normalize_bound(from)?));
     params.insert("@to".into(), Value::String(normalize_bound(to)?));
-    params.insert("@limit".into(), Value::from(limit.clamp(1, 10000)));
-    params.insert("@per_table".into(), Value::from(limit.clamp(1, 10000)));
+    let limit = limit.clamp(1, MAX_TIMELINE_PAGE_SIZE);
+    params.insert("@limit".into(), Value::from(limit));
+    params.insert("@per_table".into(), Value::from(limit));
     if let Some(ref cursor) = cursor {
         params.insert(
             "@cursor_created_at".into(),
