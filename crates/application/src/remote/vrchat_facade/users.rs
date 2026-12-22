@@ -1,5 +1,6 @@
 use serde_json::Value;
 use vrcx_0_application_core::{Result, RuntimeAuthScopeSnapshot};
+use vrcx_0_contracts::jirai::ProfileFetchResponse;
 use vrcx_0_contracts::vrchat_api::{VrchatResponse, VrchatScope};
 use vrcx_0_core::time::now_iso;
 use vrcx_0_core::vrchat_endpoints::VRCHAT_API_DEFAULT_ENDPOINT;
@@ -14,7 +15,11 @@ use crate::social::{observe_profile_response, ProfileBioOutcome};
 use super::VrchatRemoteFacade;
 
 impl VrchatRemoteFacade {
-    pub async fn user_profile(&self, user_id: String, as_self: bool) -> Result<VrchatResponse> {
+    pub async fn user_profile(
+        &self,
+        user_id: String,
+        as_self: bool,
+    ) -> Result<ProfileFetchResponse> {
         let expected = self.auth_scope.snapshot();
         let (user_id, request) =
             profile_get_input(VRCHAT_API_DEFAULT_ENDPOINT.into(), user_id, as_self)?;
@@ -26,7 +31,7 @@ impl VrchatRemoteFacade {
         let request_scope = expected.clone();
         self.profile_requests
             .request(&request_scope, kind, &request_id, async move {
-                let mut response = facade
+                let response = facade
                     .execute(
                         "app__vrchat_user_profile_get",
                         format!("Getting profile for user {user_id}."),
@@ -34,8 +39,8 @@ impl VrchatRemoteFacade {
                         VrchatScope::Vrchat,
                     )
                     .await?;
-                facade.annotate_bio_receipt(&mut response, &expected);
-                Ok(response)
+                let changed = facade.observe_bio(&response, &expected);
+                Ok(ProfileFetchResponse::new(response, changed, false))
             })
             .await
     }
@@ -44,11 +49,11 @@ impl VrchatRemoteFacade {
     /// only from `/profile`; a `users/{id}` bio can be stale, so the only native
     /// observation kept here is the owner's own Bio history. The dialog user's
     /// status/description reconciliation is issued by the renderer through
-    /// `app__profile_feed_reconcile`, and the `$jiraiStatusUpdated` receipt comes
+    /// `app__profile_feed_reconcile`, and the status receipt comes
     /// from the realtime user-query path that produced this response.
     pub fn observe_dialog_user(
         &self,
-        response: &mut VrchatResponse,
+        response: &VrchatResponse,
         scope: &RuntimeAuthScopeSnapshot,
     ) {
         if !(200..300).contains(&response.status)
@@ -79,9 +84,9 @@ impl VrchatRemoteFacade {
         scope: &RuntimeAuthScopeSnapshot,
         user_id: &str,
         fetch: F,
-    ) -> Result<VrchatResponse>
+    ) -> Result<ProfileFetchResponse>
     where
-        F: std::future::Future<Output = Result<VrchatResponse>> + Send + 'static,
+        F: std::future::Future<Output = Result<ProfileFetchResponse>> + Send + 'static,
     {
         self.profile_requests
             .request(scope, "user", user_id, fetch)
@@ -122,17 +127,15 @@ impl VrchatRemoteFacade {
         .await
     }
 
-    /// Observe the public Bio of a `/profile` response and annotate the receipt
-    /// the renderer reads as `$jiraiBioUpdated`.
-    fn annotate_bio_receipt(
+    fn observe_bio(
         &self,
-        response: &mut VrchatResponse,
+        response: &VrchatResponse,
         expected: &RuntimeAuthScopeSnapshot,
-    ) {
+    ) -> bool {
         if !(200..300).contains(&response.status)
             || !self.auth_scope.snapshot().generation_matches(expected)
         {
-            return;
+            return false;
         }
         let owner = OwnerId::new(expected.current_user_id.clone());
         let outcome = match observe_profile_response(
@@ -145,21 +148,9 @@ impl VrchatRemoteFacade {
             Ok(outcome) => outcome,
             Err(error) => {
                 tracing::warn!(error = %error, "failed to observe a profile bio");
-                return;
+                return false;
             }
         };
-        let Ok(mut json) = serde_json::from_str::<Value>(&response.data) else {
-            return;
-        };
-        let Some(object) = json.as_object_mut() else {
-            return;
-        };
-        object.insert(
-            "$jiraiBioUpdated".into(),
-            Value::Bool(matches!(outcome, Some(ProfileBioOutcome::Changed))),
-        );
-        if let Ok(data) = serde_json::to_string(&json) {
-            response.data = data;
-        }
+        matches!(outcome, Some(ProfileBioOutcome::Changed))
     }
 }

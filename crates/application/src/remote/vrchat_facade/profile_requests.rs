@@ -2,10 +2,10 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use vrcx_0_application_core::{Result, RuntimeAuthScopeSnapshot};
-use vrcx_0_contracts::vrchat_api::VrchatResponse;
+use vrcx_0_contracts::jirai::ProfileFetchResponse;
 
 type SharedProfileRequestResult =
-    std::result::Result<VrchatResponse, Arc<vrcx_0_application_core::Error>>;
+    std::result::Result<ProfileFetchResponse, Arc<vrcx_0_application_core::Error>>;
 type SharedProfileRequestSender = tokio::sync::watch::Sender<Option<SharedProfileRequestResult>>;
 
 /// Coalesces concurrent profile requests that target the same account scope and
@@ -24,9 +24,9 @@ impl ProfileRequestBroker {
         kind: &str,
         user_id: &str,
         fetch: F,
-    ) -> Result<VrchatResponse>
+    ) -> Result<ProfileFetchResponse>
     where
-        F: std::future::Future<Output = Result<VrchatResponse>> + Send + 'static,
+        F: std::future::Future<Output = Result<ProfileFetchResponse>> + Send + 'static,
     {
         let key = format!(
             "{}:{}:{}:{kind}:{user_id}",

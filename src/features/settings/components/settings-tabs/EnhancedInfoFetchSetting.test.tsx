@@ -9,6 +9,8 @@ import {
 import type { PropsWithChildren } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { usePreferencesStore } from '@/state/preferencesStore';
+
 import { EnhancedInfoFetchSetting } from './EnhancedInfoFetchSetting';
 const config = vi.hoisted(() => ({ getBool: vi.fn(), setBool: vi.fn() }));
 vi.mock('@/repositories/configRepository', () => ({ default: config }));
@@ -45,7 +47,7 @@ vi.mock('@/ui/shadcn/switch', () => ({
 }));
 beforeEach(() => {
     vi.clearAllMocks();
-    config.getBool.mockResolvedValue(true);
+    usePreferencesStore.getState().hydratePreferences({});
     config.setBool.mockResolvedValue(undefined);
 });
 afterEach(cleanup);
@@ -54,7 +56,7 @@ describe('EnhancedInfoFetchSetting', () => {
         render(<EnhancedInfoFetchSetting />);
         const toggle = screen.getByRole('switch') as HTMLInputElement;
         await waitFor(() => expect(toggle.disabled).toBe(false));
-        expect(config.getBool).toHaveBeenCalledWith('enhancedInfoFetchEnabled');
+        expect(config.getBool).not.toHaveBeenCalled();
         expect(toggle.checked).toBe(true);
         fireEvent.click(toggle);
         await waitFor(() => expect(toggle.checked).toBe(false));
@@ -64,7 +66,9 @@ describe('EnhancedInfoFetchSetting', () => {
         );
     });
     it('retains the saved false value on mounting', async () => {
-        config.getBool.mockResolvedValueOnce(false);
+        usePreferencesStore
+            .getState()
+            .hydratePreferences({ enhancedInfoFetchEnabled: false });
         render(<EnhancedInfoFetchSetting />);
         const toggle = screen.getByRole('switch') as HTMLInputElement;
         await waitFor(() => expect(toggle.disabled).toBe(false));

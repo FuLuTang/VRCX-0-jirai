@@ -1,3 +1,5 @@
+const ENHANCED_FETCH_INTERVAL_MS = 60 * 60 * 1000;
+
 type Source = 'startup' | 'periodic' | 'reconnect';
 
 /** Owns automatic scheduling for the currently authenticated generation. */
@@ -71,7 +73,10 @@ export function createJiraiEnhancedFetchScheduler(options: {
                     trigger('startup');
                     return;
                 }
-                timer = setTimeout(() => trigger('periodic'), 60 * 60 * 1000);
+                timer = setTimeout(
+                    () => trigger('periodic'),
+                    ENHANCED_FETCH_INTERVAL_MS
+                );
             });
     };
     return {

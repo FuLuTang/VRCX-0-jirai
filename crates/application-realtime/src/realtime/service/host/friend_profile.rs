@@ -5,6 +5,7 @@ use std::sync::Arc;
 use futures_util::{stream, StreamExt};
 use serde_json::Value;
 use vrcx_0_application_core::{Error, Result};
+use vrcx_0_contracts::jirai::ProfileFetchResponse;
 use vrcx_0_contracts::vrchat_api::VrchatScope;
 
 use super::message_dispatch::json_string_field;
@@ -293,6 +294,19 @@ impl RealtimeHostRuntime {
         dialog: bool,
         is_friend: Option<bool>,
     ) -> Result<VrchatResponse> {
+        self.get_user_with_receipt(endpoint, user_id_input, force, dialog, is_friend)
+            .await
+            .map(|response| response.profile)
+    }
+
+    pub async fn get_user_with_receipt(
+        self: &Arc<Self>,
+        endpoint: String,
+        user_id_input: String,
+        force: bool,
+        dialog: bool,
+        is_friend: Option<bool>,
+    ) -> Result<ProfileFetchResponse> {
         let kind = if dialog {
             UserQueryKind::Dialog
         } else if is_friend == Some(true) {
@@ -300,7 +314,7 @@ impl RealtimeHostRuntime {
         } else {
             UserQueryKind::LiveNonFriend
         };
-        self.get_user_via_cache_with_options(
+        self.query_user_with_receipt(
             endpoint,
             user_id_input,
             UserQueryOptions {
@@ -321,6 +335,17 @@ impl RealtimeHostRuntime {
         user_id_input: String,
         options: UserQueryOptions,
     ) -> Result<VrchatResponse> {
+        self.query_user_with_receipt(endpoint, user_id_input, options)
+            .await
+            .map(|response| response.profile)
+    }
+
+    async fn query_user_with_receipt(
+        self: &Arc<Self>,
+        endpoint: String,
+        user_id_input: String,
+        options: UserQueryOptions,
+    ) -> Result<ProfileFetchResponse> {
         let (user_id, request) = self
             .deps
             .remote_requests
@@ -355,11 +380,12 @@ impl RealtimeHostRuntime {
                 .await;
         }
         let mut value = (*response).clone();
+        let mut status_updated = false;
         if (200..300).contains(&value.status) {
             let was_fetched = fetched.load(Ordering::SeqCst);
             match serde_json::from_str::<Value>(&value.data) {
                 Ok(mut profile) => {
-                    let status_updated = if was_fetched {
+                    status_updated = if was_fetched {
                         self.ingest_user_get_profile(
                             &endpoint,
                             &user_id,
@@ -370,10 +396,6 @@ impl RealtimeHostRuntime {
                         false
                     };
                     if let Some(object) = profile.as_object_mut() {
-                        object.insert(
-                            "$jiraiStatusUpdated".into(),
-                            serde_json::Value::Bool(status_updated),
-                        );
                         vrcx_0_core::user_facts::apply_derived_fields(object);
                         if let Ok(data) = serde_json::to_string(&profile) {
                             value.data = data;
@@ -386,7 +408,7 @@ impl RealtimeHostRuntime {
                 Err(_) => {}
             }
         }
-        Ok(value)
+        Ok(ProfileFetchResponse::new(value, false, status_updated))
     }
 
     pub async fn get_users_via_cache(

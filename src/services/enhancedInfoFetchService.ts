@@ -1,6 +1,7 @@
 import { commands } from '@/platform/tauri/bindings';
-import configRepository from '@/repositories/configRepository';
+import i18n from '@/services/i18nService';
 import { useFriendRosterStore } from '@/state/friendRosterStore';
+import { usePreferencesStore } from '@/state/preferencesStore';
 import { useRuntimeStore } from '@/state/runtimeStore';
 import { useTrackedNonfriendsStore } from '@/state/trackedNonfriendsStore';
 
@@ -79,8 +80,6 @@ const emptySnapshot = (): EnhancedInfoFetchSnapshot => ({
 let snapshot = emptySnapshot();
 let snapshotScope = '';
 const snapshots = new Map<string, EnhancedInfoFetchSnapshot>();
-let scheduler: ReturnType<typeof createJiraiEnhancedFetchScheduler> | null =
-    null;
 const listeners = new Set<(snapshot: EnhancedInfoFetchSnapshot) => void>();
 let active: {
     controller: AbortController;
@@ -164,10 +163,6 @@ function accountScope(): string {
         state.authenticatedSession.session?.endpoint,
         state.auth.currentUserId
     ]);
-}
-export function enhancedInfoFetchSettingChanged(enabled: boolean): void {
-    scheduler?.settingsChanged(enabled);
-    if (!enabled) cancelEnhancedInfoFetch();
 }
 export function cancelEnhancedInfoFetch(): void {
     active?.controller.abort();
@@ -254,7 +249,7 @@ export function runEnhancedInfoFetch(
             const profiles = createProfileFetchExecutor(dependencies)({
                 accountId,
                 signal: controller.signal,
-                translate: (key) => key,
+                translate: (key) => i18n.t(key),
                 onProfileProgress: (progress) => {
                     update({
                         ...progress,
@@ -346,20 +341,34 @@ export function runEnhancedInfoFetch(
     return token.promise;
 }
 
-/** Called by main, not a dialog. Automatic sweeps follow completed native
- * friend baseline revisions; no timer assumes an hourly refresh finished. */
+/** Start after the native baseline; repeat hourly even without account or roster changes. */
 export function initializeEnhancedInfoFetch(): () => void {
     let accountKey = accountScope();
     snapshotScope = currentScope();
-    scheduler = createJiraiEnhancedFetchScheduler({
+    const localScheduler = createJiraiEnhancedFetchScheduler({
         scope: currentScope,
         account: () => useRuntimeStore.getState().auth.currentUserId,
-        enabled: () =>
-            configRepository.getBool('enhancedInfoFetchEnabled', true),
+        enabled: async () => {
+            const state = usePreferencesStore.getState();
+            return state.preferencesHydrated && state.enhancedInfoFetchEnabled;
+        },
         run: runEnhancedInfoFetch,
         isRunning: () => Boolean(active && !active.controller.signal.aborted)
     });
-    const localScheduler = scheduler;
+    const unsubscribePreferences = usePreferencesStore.subscribe(
+        (state, previous) => {
+            const enabled =
+                state.preferencesHydrated && state.enhancedInfoFetchEnabled;
+            if (
+                enabled ===
+                (previous.preferencesHydrated &&
+                    previous.enhancedInfoFetchEnabled)
+            )
+                return;
+            localScheduler.settingsChanged(enabled);
+            if (!enabled) cancelEnhancedInfoFetch();
+        }
+    );
     const unsubscribeBaseline = subscribeAuthenticatedRuntimeEnhancedBaseline(
         (accountId, source) => {
             localScheduler.baseline(accountId, source);
@@ -403,7 +412,7 @@ export function initializeEnhancedInfoFetch(): () => void {
         useTrackedNonfriendsStore.subscribe(updateCounts);
     return () => {
         localScheduler.dispose();
-        if (scheduler === localScheduler) scheduler = null;
+        unsubscribePreferences();
         unsubscribeBaseline();
         unsubscribeRuntime();
         unsubscribeFriends();

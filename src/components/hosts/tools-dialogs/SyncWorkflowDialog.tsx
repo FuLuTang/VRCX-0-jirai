@@ -3,12 +3,12 @@ import { useTranslation } from 'react-i18next';
 
 import { formatDateTime } from '@/lib/dateTime';
 import { useEnhancedInfoFetchSnapshot } from '@/lib/useEnhancedInfoFetchSnapshot';
-import configRepository from '@/repositories/configRepository';
 import {
     cancelEnhancedInfoFetch,
     runEnhancedInfoFetch
 } from '@/services/enhancedInfoFetchService';
 import { useEnhancedFetchSchedule } from '@/services/useEnhancedFetchSchedule';
+import { usePreferencesStore } from '@/state/preferencesStore';
 import { Button } from '@/ui/shadcn/button';
 import {
     Dialog,
@@ -49,29 +49,9 @@ export function SyncWorkflowDialog({
     );
     const [requestError, setRequestError] = useState(false);
     const [starting, setStarting] = useState(false);
-    const [automaticEnabled, setAutomaticEnabled] = useState<boolean | null>(
-        null
+    const automaticEnabled = usePreferencesStore((state) =>
+        state.preferencesHydrated ? state.enhancedInfoFetchEnabled : null
     );
-    useEffect(() => {
-        if (!open) return;
-        let disposed = false;
-        const read = () => {
-            void configRepository
-                .getBool('enhancedInfoFetchEnabled', true)
-                .then((enabled) => {
-                    if (!disposed) setAutomaticEnabled(enabled);
-                })
-                .catch(() => {
-                    if (!disposed) setAutomaticEnabled(null);
-                });
-        };
-        read();
-        const timer = setInterval(read, 10_000);
-        return () => {
-            disposed = true;
-            clearInterval(timer);
-        };
-    }, [open]);
     const [now, setNow] = useState(Date.now);
     useEffect(() => {
         if (!open) return;

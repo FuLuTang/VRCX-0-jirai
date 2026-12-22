@@ -1,4 +1,7 @@
-import { commands } from '@/platform/tauri/bindings';
+import {
+    commands,
+    type ProfileFeedReconcileOutput
+} from '@/platform/tauri/bindings';
 import { unwrapVrchatResponse } from '@/repositories/vrchatRequest';
 import { isRecord } from '@/shared/utils/record';
 import { useRuntimeStore } from '@/state/runtimeStore';
@@ -9,6 +12,7 @@ export type RawProfileFetchInput = {
     dialog?: boolean;
     isFriend?: boolean | null;
     signal?: AbortSignal;
+    onReceipt?: (receipt: ProfileFeedReconcileOutput) => void;
 };
 export type RawEnhancedProfile = {
     id?: string;
@@ -16,15 +20,19 @@ export type RawEnhancedProfile = {
     bio?: string;
     status?: string;
     statusDescription?: string;
-    $jiraiBioUpdated?: boolean;
-    $jiraiStatusUpdated?: boolean;
+    receipt?: ProfileFeedReconcileOutput;
     [key: string]: unknown;
 };
+const DEFAULT_PROFILE_RETRY_MS = 5 * 60_000;
 type Profile = RawEnhancedProfile;
 let profileRequestsPausedUntil = 0;
 const inflight = new Map<
     string,
-    { promise: Promise<Profile>; signal?: AbortSignal }
+    {
+        promise: Promise<Profile>;
+        signal?: AbortSignal;
+        receipt: ProfileFeedReconcileOutput;
+    }
 >();
 
 function wait(milliseconds: number, signal?: AbortSignal): Promise<void> {
@@ -87,7 +95,13 @@ export const fetchRawProfile = (
         input.userId
     ]);
     const existing = inflight.get(key);
-    if (existing && !existing.signal?.aborted) return existing.promise;
+    if (existing && !existing.signal?.aborted) {
+        if (!input.onReceipt) return existing.promise;
+        return existing.promise.finally(() =>
+            input.onReceipt?.(existing.receipt)
+        );
+    }
+    const receipt = { bioUpdated: false, statusUpdated: false };
     const promise = (async () => {
         await waitForProfileRetryAfter(input.signal);
         ensureScope();
@@ -105,32 +119,21 @@ export const fetchRawProfile = (
         ensureScope();
         await waitForProfileRetryAfter(input.signal);
         ensureScope();
+        receipt.statusUpdated = response.receipt?.statusUpdated ?? false;
         // /profile is the canonical public Bio source. Call the native command
         // directly to force a request instead of the appearance-query cache.
-        const publicResponse = await commands
-            .appVrchatUserProfileGet({
-                userId: input.userId || '',
-                asSelf: false
-            })
-            .catch((error: unknown) => {
-                if (isRecord(error) && json.$jiraiStatusUpdated === true)
-                    error.$jiraiStatusUpdated = true;
-                throw error;
-            });
+        const publicResponse = await commands.appVrchatUserProfileGet({
+            userId: input.userId || '',
+            asSelf: false
+        });
         ensureScope();
         let publicProfile: Record<string, unknown> = {};
         if (publicResponse.status !== 403 && publicResponse.status !== 404) {
-            let value: unknown;
-            try {
-                value = unwrapVrchatResponse(
-                    publicResponse,
-                    `profile/${input.userId}`
-                ).json;
-            } catch (error) {
-                if (isRecord(error) && json.$jiraiStatusUpdated === true)
-                    error.$jiraiStatusUpdated = true;
-                throw error;
-            }
+            const value = unwrapVrchatResponse(
+                publicResponse,
+                `profile/${input.userId}`
+            ).json;
+            receipt.bioUpdated = publicResponse.receipt?.bioUpdated ?? false;
             if (!isRecord(value))
                 throw new Error('Invalid public profile response.');
             publicProfile = value;
@@ -150,8 +153,7 @@ export const fetchRawProfile = (
             ...(typeof json.statusDescription === 'string'
                 ? { statusDescription: json.statusDescription }
                 : {}),
-            $jiraiBioUpdated: publicProfile.$jiraiBioUpdated === true,
-            $jiraiStatusUpdated: json.$jiraiStatusUpdated === true
+            receipt
         };
     })().catch((error: unknown) => {
         ensureScope();
@@ -163,13 +165,14 @@ export const fetchRawProfile = (
         }
         throw error;
     });
-    inflight.set(key, { promise, signal: input.signal });
-    void promise
-        .finally(() => {
-            if (inflight.get(key)?.promise === promise) inflight.delete(key);
-        })
-        .catch(() => {});
-    return promise;
+    inflight.set(key, { promise, signal: input.signal, receipt });
+    const cleanup = () => {
+        if (inflight.get(key)?.promise === promise) inflight.delete(key);
+    };
+    void promise.then(cleanup, cleanup);
+    return input.onReceipt
+        ? promise.finally(() => input.onReceipt?.(receipt))
+        : promise;
 };
 
 export function profileRetryAfterMs(error: unknown): number {
@@ -179,9 +182,9 @@ export function profileRetryAfterMs(error: unknown): number {
     if (typeof value === 'string' && value.trim()) {
         const seconds = Number(value);
         if (Number.isFinite(seconds))
-            return seconds >= 0 ? seconds * 1000 : 5 * 60_000;
+            return seconds >= 0 ? seconds * 1000 : DEFAULT_PROFILE_RETRY_MS;
         const date = Date.parse(value);
         if (Number.isFinite(date)) return Math.max(0, date - Date.now());
     }
-    return 5 * 60_000;
+    return DEFAULT_PROFILE_RETRY_MS;
 }

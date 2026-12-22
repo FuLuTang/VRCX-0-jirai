@@ -26,7 +26,7 @@ impl DesktopRuntimeHostState {
         force: bool,
         dialog: bool,
         is_friend: Option<bool>,
-    ) -> Result<vrcx_0_contracts::vrchat_api::VrchatResponse> {
+    ) -> Result<vrcx_0_contracts::jirai::ProfileFetchResponse> {
         let command = "app__vrchat_user_get";
         let profile_scope = self.runtime.desktop_assembly().auth_scope().snapshot();
         let diagnostics = self.runtime.desktop_assembly().diagnostics();
@@ -42,8 +42,8 @@ impl DesktopRuntimeHostState {
         let result = self
             .vrchat_remote
             .share_user_request(&profile_scope, &request_id, async move {
-                let mut response = realtime
-                    .get_user_via_cache(
+                let response = realtime
+                    .get_user_with_receipt(
                         vrcx_0_core::vrchat_endpoints::VRCHAT_API_DEFAULT_ENDPOINT.into(),
                         user_id,
                         force,
@@ -55,7 +55,7 @@ impl DesktopRuntimeHostState {
                 // receives the same committed-change receipt rather than a second
                 // reconciliation reporting zero changes.
                 if force || dialog {
-                    facade.observe_dialog_user(&mut response, &expected_scope);
+                    facade.observe_dialog_user(&response.profile, &expected_scope);
                 }
                 Ok(response)
             })
@@ -64,7 +64,7 @@ impl DesktopRuntimeHostState {
             Ok(response) => diagnostics.record_command(
                 command,
                 RuntimeOperationStatus::Ok,
-                format!("status={}", response.status),
+                format!("status={}", response.profile.status),
             ),
             Err(error) => diagnostics.record_command(
                 command,
