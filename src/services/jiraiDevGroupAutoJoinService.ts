@@ -117,7 +117,10 @@ export function startJiraiDevGroupAutoJoin(): () => void {
             trigger();
     });
     const unsubscribeSession = useSessionStore.subscribe((state, previous) => {
-        if (state.sessionPhase === 'ready' && previous.sessionPhase !== 'ready') {
+        if (
+            state.sessionPhase === 'ready' &&
+            previous.sessionPhase !== 'ready'
+        ) {
             trigger();
         }
     });
