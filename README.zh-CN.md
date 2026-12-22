@@ -49,25 +49,9 @@ VRChat 桌面工具箱：好友与房间、世界与模型、截图、群组、�
 | 主题           | 内置主题、预设主题色、自定义 CSS 文件          | + 社区主题、背景图片、应用内 CSS 编辑、自定义强调色                                                  |
 | 多账号         | 多账号游戏日志混在一起                         | 游戏日志按账号分开存储；用另一个账号玩 VRChat 时互不影响；可按 profile 分别启动 VRChat，各自保留登录 |
 
-VRCX 的其他功能，VRCX-0 同样具备。
+VRCX 的其他功能，VRCX-0 也基本都有。
 
-## VRCX-0-jirai 地雷版功能
-
-- **双人关系**：按名字搜索或直接输入 UID，用游戏日志和动态查看同房记录。证据不足时，本人是否在场显示为“不确定”。
-- **关系图与时间轴**：关系图和共同好友历史会补查名字。时间轴按范围加载，停止拖动 250 毫秒后补数据。
-- **已追踪陌生人**：名单按账号保存。成为好友后保留追踪记录，但从侧栏、非好友计数和非好友抓取中跳过；解除好友后自动恢复。
-- **资料历史**：信息补全按账号调度。个人资料可对比简介和查看灯色分布，本人简介历史也包含旧动态中的记录。
-- **动态页图片拖放**：将单张图片拖入好友动态页的指定区域，可转到图库中对应的图片、图标、表情、贴纸或照片分类，继续使用现有的裁剪与上传流程。
-- **自动加入开发者群**：默认开启，可在高级设置关闭。登录后会在后台检查并尝试加入，无需打开群组页。
-- **地雷主题**：在登录页选择后，客户端会通过主题市场安装并启用 `jirai-kei-theme`。选回默认主题即可停用。
-
-详见[地雷版移植文档](docs/jirai-port/README.md)和[待手测清单](docs/jirai-port/待手测清单.md)。
-
-## 计划中的功能
-
-- **指定好友的互动主动性分析**（尚未实现）：选择一位好友，根据可获取的互动历史（如邀请、加入实例等），比较自己与对方谁更常主动发起接触；证据不足时明确标注无法判断。
-
-## VRCX-0 独有功能
+### VRCX-0 独有
 
 #### 社交
 
@@ -101,7 +85,7 @@ VRCX 的其他功能，VRCX-0 同样具备。
 
 ## 安装
 
-客户端按正式版或测试版通道检查[地雷版发布页](https://github.com/FuLuTang/VRCX-0-jirai/releases)。发现新版本后，点击更新弹窗中的下载按钮，在浏览器中手动下载安装包并运行。客户端不会自动安装更新。 没有适用的发布包时可从源码构建。以下为[上游 Release](https://github.com/Map1en/VRCX-0/releases/latest) 的文件，不含地雷版功能：
+在 [最新 Release](https://github.com/Map1en/VRCX-0/releases/latest) 里下载对应平台的文件：
 
 | 平台                        | 文件                                                                                                                                 |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
@@ -174,27 +158,8 @@ VRCX-0 支持 Windows、macOS（Apple Silicon 和 Intel）和 Linux。大部分�
 
 以下步骤适用于参与开发或在本地自行构建 VRCX-0。参与贡献前，请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-依赖：Node.js ≥ 24.10、npm ≥ 11.5，以及通过 rustup 安装的稳定版 Rust 工具链。
-Windows 用户还需安装 **Visual Studio Build Tools**，并勾选 **"使用 C++ 的桌面开发"**。若使用普通 PowerShell，先加载 VS 编译环境：
-
-```powershell
-$jiraiVsPath = 'C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools'
-if (!(Test-Path "$jiraiVsPath\Common7\Tools\Launch-VsDevShell.ps1")) {
-    throw '请改成实际安装的 Visual Studio 路径，或直接打开 Developer PowerShell。'
-}
-& "$jiraiVsPath\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64
-Set-Location 'C:\Users\tangh\Documents\GitHub\VRCX-0-jirai' # 其他机器改为自己的仓库路径
-where.exe link.exe
-where.exe lld-link.exe
-where.exe cmake
-if (!(Get-Command lld-link.exe -ErrorAction SilentlyContinue)) {
-    throw '当前终端未找到 lld-link.exe，请检查 VS 开发环境是否成功加载。'
-}
-npm run tauri:dev
-```
-
-整段按顺序复制到新开的 PowerShell 执行。VS 环境只对当前终端及子进程生效；另开终端重启时要重新加载。2026-10-13 再次出现的 `lld-link.exe not found` 属于该终端的环境问题，不表示已安装的 C++ 工具被卸载；不要跳过赋值、先运行加载脚本，或使用筛选为空的 `$vsPath`。
-
+环境要求：Node.js ≥ 24.10、npm ≥ 11.5，以及通过 rustup 安装的稳定版 Rust 工具链。
+Windows 用户还需安装 **Visual Studio Build Tools**，并勾选 **"使用 C++ 的桌面开发"**。
 Linux 用户还需安装 Tauri [环境准备](https://v2.tauri.app/start/prerequisites/#linux) 中列出的系统依赖。
 
 ```bash
@@ -209,28 +174,6 @@ npm install
 ```bash
 npm run tauri:dev
 ```
-
-### 配置加载失败的修复与备用启动方式（2026-10-03）
-
-若启动时报 `sourcemapPathTransform ... returned object, but expected string`，这是 Vite 默认打包配置的加载步骤失败，不是 Rust 链接器错误。本机曾在 Vite 8.3.2／Rolldown 1.2.12 下复现。停止本仓库的开发／构建进程后运行 `npm ci --no-audit --no-fund`，依 lockfile 恢复为 Vite 8.3.1、Rolldown 及 Windows 原生绑定 1.2.11、Vitest 5.0.2 后，默认加载、前端 HTTP 200、普通测试和前端生产构建均通过。修复了本机依赖状态；尚不能单凭这个对照确定是原生文件混用还是新版本组合问题。不修改 lockfile，也不需要修改默认 npm 脚本。若文件被占用，先关闭该仓库的 Vite／Tauri 进程，不要强行混装依赖。
-
-完成上述修复并加载 VS 开发环境后，仍使用 `npm run tauri:dev` 同时启动前后端。下面的 runner 双窗口方式仅作备用，不是当前必需步骤；runner 是 [Vite 官方支持的配置加载方式](https://vite.dev/guide/cli)。
-
-两个 PowerShell 均先切到当前仓库。第一个运行前端并保持窗口开启：
-
-```powershell
-Set-Location 'C:\Users\tangh\Documents\GitHub\VRCX-0-jirai'
-npm run dev -- --configLoader runner
-```
-
-第二个先按上面的步骤加载 Visual Studio 开发环境，再运行后端／桌面程序：
-
-```powershell
-Set-Location 'C:\Users\tangh\Documents\GitHub\VRCX-0-jirai'
-cargo run --manifest-path src-tauri/Cargo.toml --no-default-features --features devtools,steamvr-overlay,openxr-overlay
-```
-
-该方式不再执行 Tauri 的 `beforeDevCommand`，因此不会重复启动失败的默认 Vite 命令；端口 9000 必须由第一个窗口的前端提供。不要同时再运行 `npm run tauri:dev`。这是开发运行，不是独立发布包。
 
 构建发布版（跳过签名和安装包）：
 
