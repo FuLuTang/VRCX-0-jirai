@@ -465,22 +465,34 @@ describe('handleAppUpdateInstalledEvent', () => {
         });
     });
 
-    it('resets update loop state, shows the ready toast, and restarts', () => {
-        handleAppUpdateInstalledEvent({
-            version: '2.7.0',
-            metadata: {
-                currentVersion: '2.6.0',
+    it.each([
+        ['windows', false],
+        ['linux', true]
+    ] as const)(
+        'resets update loop state and handles restart on %s',
+        (platform, restarts) => {
+            useRuntimeStore.getState().setHostCapabilities({
+                ...useRuntimeStore.getState().hostCapabilities,
+                platform
+            });
+            handleAppUpdateInstalledEvent({
                 version: '2.7.0',
-                date: null,
-                body: null
-            }
-        });
+                metadata: {
+                    currentVersion: '2.6.0',
+                    version: '2.7.0',
+                    date: null,
+                    body: null
+                }
+            });
 
-        const updateLoop = useRuntimeStore.getState().updateLoop;
-        expect(updateLoop.hasAvailableUpdate).toBe(false);
-        expect(updateLoop.latestUpdaterRelease).toBe(null);
-        expect(updateLoop.autoDownloadState).toBe('idle');
-        expect(mocks.toastSuccess).toHaveBeenCalled();
-        expect(mocks.restartApplication).toHaveBeenCalled();
-    });
+            const updateLoop = useRuntimeStore.getState().updateLoop;
+            expect(updateLoop.hasAvailableUpdate).toBe(false);
+            expect(updateLoop.latestUpdaterRelease).toBe(null);
+            expect(updateLoop.autoDownloadState).toBe('idle');
+            expect(mocks.toastSuccess).toHaveBeenCalled();
+            expect(mocks.restartApplication).toHaveBeenCalledTimes(
+                restarts ? 1 : 0
+            );
+        }
+    );
 });

@@ -472,9 +472,9 @@ fn normalize_release_requires_matching_installer_asset_when_required() {
         "v1.2.3",
         false,
         vec![asset(
-            "latest_windows.json",
+            "VRCX-0_1.2.3_windows_x86_64_setup.exe",
             "uploaded",
-            "https://github.com/Map1en/VRCX-0/releases/download/v1.2.3/latest_windows.json",
+            "https://github.com/Map1en/VRCX-0/releases/download/v1.2.3/VRCX-0_1.2.3_windows_x86_64_setup.exe",
         )],
     );
 
@@ -482,7 +482,26 @@ fn normalize_release_requires_matching_installer_asset_when_required() {
         .expect("release with matching asset normalizes");
     assert_eq!(normalized.updater_type, AppUpdateDeliveryKind::Tauri);
     assert_eq!(normalized.target, "windows-x86_64-stable");
-    assert!(!normalized.manifest_url.is_empty());
+    assert_eq!(
+        normalized.manifest_url,
+        "https://github.com/Map1en/VRCX-0/releases/download/v1.2.3/VRCX-0_1.2.3_windows_x86_64_setup.exe"
+    );
+    for bad in [
+        asset(
+            "VRCX-0_1.2.4_windows_x86_64_setup.exe",
+            "uploaded",
+            "https://example.test/installer.exe",
+        ),
+        asset(
+            "VRCX-0_1.2.3_windows_x86_64_setup.exe",
+            "uploading",
+            "https://example.test/installer.exe",
+        ),
+        asset("VRCX-0_1.2.3_windows_x86_64_setup.exe", "uploaded", ""),
+    ] {
+        let bad_release = self::release("v1.2.3", false, vec![bad]);
+        assert!(normalize_release(&bad_release, Some("windows-x86_64-stable"), true).is_none());
+    }
 
     assert!(normalize_release(&release, Some("macos-aarch64-stable"), true).is_none());
     let notify_only = normalize_release(&release, Some("macos-aarch64-stable"), false)
@@ -523,9 +542,9 @@ async fn install_switches_channels_using_the_verified_target_release() {
                 &format!("v{target}"),
                 target.contains("beta"),
                 vec![asset(
-                    "latest_windows.json",
+                    &format!("VRCX-0_{target}_windows_x86_64_setup.exe"),
                     "uploaded",
-                    "https://example.test/latest_windows.json",
+                    "https://example.test/installer.exe",
                 )],
             )],
         });
@@ -545,7 +564,7 @@ async fn install_switches_channels_using_the_verified_target_release() {
         assert!(requests[0].allow_downgrades);
         assert_eq!(
             requests[0].manifest_url,
-            "https://example.test/latest_windows.json"
+            "https://example.test/installer.exe"
         );
         assert_eq!(
             context
@@ -579,7 +598,7 @@ async fn channel_release_selection_uses_the_platform_installation_policy() {
                     "v2.16.0-beta.2",
                     true,
                     vec![asset(
-                        "latest_windows.json",
+                        "VRCX-0_2.16.0-beta.2_windows_x86_64_setup.exe",
                         "uploading",
                         "https://example.test/pending.json",
                     )],
@@ -588,7 +607,7 @@ async fn channel_release_selection_uses_the_platform_installation_policy() {
                     "v2.16.0-beta.1",
                     true,
                     vec![asset(
-                        "latest_windows.json",
+                        "VRCX-0_2.16.0-beta.1_windows_x86_64_setup.exe",
                         "uploaded",
                         "https://example.test/windows.json",
                     )],
@@ -649,9 +668,9 @@ async fn install_resolves_a_same_channel_version_before_any_update_check() {
             "v2.15.1",
             false,
             vec![asset(
-                "latest_windows.json",
+                "VRCX-0_2.15.1_windows_x86_64_setup.exe",
                 "uploaded",
-                "https://example.test/latest_windows.json",
+                "https://example.test/installer.exe",
             )],
         )],
     });
@@ -679,9 +698,9 @@ async fn only_the_startup_check_auto_installs_an_available_update() {
             "v2.15.1",
             false,
             vec![asset(
-                "latest_windows.json",
+                "VRCX-0_2.15.1_windows_x86_64_setup.exe",
                 "uploaded",
-                "https://example.test/latest_windows.json",
+                "https://example.test/installer.exe",
             )],
         )],
     });

@@ -307,5 +307,7 @@ export function handleAppUpdateInstalledEvent(
         timeout: UPDATE_READY_TOAST_DURATION_MS,
         position: 'bottom-right'
     });
-    void restartApplication();
+    if (useRuntimeStore.getState().hostCapabilities.platform !== 'windows') {
+        void restartApplication();
+    }
 }

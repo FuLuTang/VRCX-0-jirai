@@ -219,7 +219,12 @@ export function UpdaterDialog({ open, onOpenChange }: UpdaterDialogProps) {
         );
         try {
             await confirmInstall(latestRelease.canonicalVersion);
-            await restartApplication();
+            if (
+                useRuntimeStore.getState().hostCapabilities.platform !==
+                'windows'
+            ) {
+                await restartApplication();
+            }
         } catch (error) {
             setDetail(
                 userFacingErrorMessage(

@@ -480,7 +480,7 @@ describe('UpdaterDialog', () => {
             ).toBe(true);
             expect(screen.getByText('42%')).toBeTruthy();
             await act(async () => installation.resolve());
-            expect(mocks.restartApplication).toHaveBeenCalledOnce();
+            expect(mocks.restartApplication).not.toHaveBeenCalled();
         }
     );
 

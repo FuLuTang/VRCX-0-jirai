@@ -154,8 +154,11 @@ pub(crate) fn build_desktop_runtime(
         event_bus: context.event_bus().clone(),
         background_jobs: context.background_jobs().clone(),
         build,
-        // JIRAI uses the catalog and opens GitHub releases for manual installation.
-        target_resolver: Arc::new(|| None),
+        target_resolver: Arc::new(|| {
+            vrcx_0_host_desktop::updater_policy::expected_updater_target()
+                .ok()
+                .filter(|target| target == "windows-x86_64-stable")
+        }),
         port: updater_port,
         tasks: context.tasks().clone(),
     });

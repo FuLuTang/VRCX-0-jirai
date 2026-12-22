@@ -146,26 +146,23 @@ pub(super) fn is_stable_release_newer_than_preview_build(
         .unwrap_or(false)
 }
 
-fn manifest_asset_name_for_target(target: &str) -> Option<&'static str> {
-    if target.starts_with("windows-") {
-        Some("latest_windows.json")
-    } else if target.starts_with("linux-") || target.starts_with("macos-") {
-        Some("latest_linux_and_macos.json")
-    } else {
-        None
+fn resolve_installer_asset<'a>(
+    assets: &'a [AppUpdateCatalogAsset],
+    target: &str,
+    version: &str,
+) -> Option<&'a AppUpdateCatalogAsset> {
+    if target != "windows-x86_64-stable" {
+        return None;
     }
-}
-
-fn resolve_manifest_asset(assets: &[AppUpdateCatalogAsset], target: &str) -> Option<String> {
-    let manifest_name = manifest_asset_name_for_target(target)?;
-    assets
-        .iter()
-        .find(|asset| {
-            asset.state.as_deref() == Some("uploaded")
-                && asset.name.as_deref() == Some(manifest_name)
-        })
-        .and_then(|asset| asset.browser_download_url.clone())
-        .filter(|url| !url.trim().is_empty())
+    let name = format!("VRCX-0_{version}_windows_x86_64_setup.exe");
+    assets.iter().find(|asset| {
+        asset.state.as_deref() == Some("uploaded")
+            && asset.name.as_deref() == Some(name.as_str())
+            && asset
+                .browser_download_url
+                .as_deref()
+                .is_some_and(|url| !url.trim().is_empty())
+    })
 }
 
 pub(super) fn normalize_release(
@@ -178,14 +175,18 @@ pub(super) fn normalize_release(
     if release.prerelease != (parsed.channel == AppUpdateChannel::Beta) {
         return None;
     }
-    let manifest = target.and_then(|target| {
-        resolve_manifest_asset(&release.assets, target).map(|url| (url, target.to_string()))
+    let installer = target.and_then(|target| {
+        resolve_installer_asset(&release.assets, target, &parsed.canonical_version)
     });
-    if require_installer_asset && manifest.is_none() {
+    if require_installer_asset && installer.is_none() {
         return None;
     }
-    let (manifest_url, resolved_target, updater_type) = match manifest {
-        Some((url, target)) => (url, target, AppUpdateDeliveryKind::Tauri),
+    let (manifest_url, resolved_target, updater_type) = match installer {
+        Some(asset) => (
+            asset.browser_download_url.clone().unwrap_or_default(),
+            target.unwrap_or_default().to_string(),
+            AppUpdateDeliveryKind::Tauri,
+        ),
         None => (String::new(), String::new(), AppUpdateDeliveryKind::Manual),
     };
     let display_name = release
