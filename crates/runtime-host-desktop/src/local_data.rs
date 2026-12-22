@@ -48,7 +48,7 @@ use vrcx_0_contracts::game_log::{
 };
 use vrcx_0_contracts::game_log_query::{GameLogQuery, GameLogQueryOutput};
 use vrcx_0_contracts::jirai::{
-    ProfileFeedReconcileInput, ProfileFeedReconcileOutput, SelfBioHistoryInput,
+    JiraiPairOutput, ProfileFeedReconcileInput, ProfileFeedReconcileOutput, SelfBioHistoryInput,
     SelfStatusHistoryInput, StartupOnlineBackfillInput, StartupOnlineBackfillOutput,
     TrackedNonFriendAddInput, TrackedNonFriendOutput, TrackedNonFriendUpdateNameInput,
 };
@@ -795,7 +795,7 @@ impl LocalDataRuntime {
         right_id: String,
         right_name: String,
         feed_locations: Vec<String>,
-    ) -> Result<Value> {
+    ) -> Result<JiraiPairOutput> {
         self.store.jirai_pair_copresence(
             &self.current_owner(),
             left_id,

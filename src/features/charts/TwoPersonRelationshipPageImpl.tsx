@@ -1,5 +1,3 @@
-// @ts-nocheck
-import { invoke } from '@tauri-apps/api/core';
 import {
     ArrowLeftRightIcon,
     ClockIcon,
@@ -9,29 +7,24 @@ import {
     RefreshCcwIcon,
     UsersIcon
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Location } from '@/components/Location';
+import type { FriendRosterById } from '@/domain/friends/types';
 import { formatDateTime, timeToText } from '@/lib/dateTime';
 import { commands } from '@/platform/tauri/bindings';
 import feedRepository from '@/repositories/feedRepository';
+import { queryPairCopresence } from '@/repositories/jiraiPairRepository';
+import type { TrackedNonfriend } from '@/repositories/trackedNonfriendsRepository';
 import userProfileRepository from '@/repositories/userProfileRepository';
 import { openWorldDialog } from '@/services/dialogService';
 import { userImage } from '@/services/entityMediaService';
-import { isUserId } from '@/shared/constants/vrchatIds';
 import { parseLocation } from '@/shared/utils/location';
 import { useFriendRosterStore } from '@/state/friendRosterStore';
 import { useRuntimeStore } from '@/state/runtimeStore';
 import { useTrackedNonfriendsStore } from '@/state/trackedNonfriendsStore';
 import { Button } from '@/ui/shadcn/button';
-import {
-    Combobox,
-    ComboboxContent,
-    ComboboxInput,
-    ComboboxItem,
-    ComboboxList
-} from '@/ui/shadcn/combobox';
 import {
     HoverCard,
     HoverCardContent,
@@ -41,6 +34,11 @@ import { Switch } from '@/ui/shadcn/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/shadcn/tooltip';
 
 import {
+    RelationshipUserPicker,
+    type RelationshipUserOption
+} from './components/RelationshipUserPicker';
+import {
+    type PairRow,
     logSpans,
     logOverlaps,
     mergePairOverlaps,
@@ -56,19 +54,24 @@ import {
     findRelationshipOverlaps
 } from './relationshipHistory';
 
-function buildFriendOptions(friendsById, trackedEntries) {
-    const options = new Map();
+function buildFriendOptions(
+    friendsById: FriendRosterById,
+    trackedEntries: TrackedNonfriend[]
+) {
+    const options = new Map<string, RelationshipUserOption>();
     for (const friend of [
         ...Object.values(friendsById || {}),
         ...trackedEntries
     ]) {
-        const id = String(friend?.id || friend?.userId || '').trim();
+        const id = String('id' in friend ? friend.id : friend.userId).trim();
         if (!id || options.has(id)) continue;
         options.set(id, {
             id,
             label:
-                String(friend?.displayName || friend?.username || '').trim() ||
-                id
+                String(
+                    friend?.displayName ||
+                        ('username' in friend ? friend.username : '')
+                ).trim() || id
         });
     }
     return [...options.values()].sort((left, right) =>
@@ -77,152 +80,52 @@ function buildFriendOptions(friendsById, trackedEntries) {
 }
 
 function createLookup() {
-    const requests = new Map();
-    return (id) => {
-        if (!requests.has(id))
-            requests.set(
+    const requests = new Map<string, Promise<RelationshipUserOption | null>>();
+    return (id: string) => {
+        const cached = requests.get(id);
+        if (cached) return cached;
+        const request = userProfileRepository
+            .getUserProfile({ userId: id })
+            .then((profile) => ({
                 id,
-                userProfileRepository
-                    .getUserProfile({ userId: id })
-                    .then((profile) => ({
-                        id,
-                        label: profile.displayName || id,
-                        image: userImage(profile, 128)
-                    }))
-                    .catch(() => {
-                        requests.delete(id);
-                        return null;
-                    })
-            );
-        return requests.get(id);
+                label: profile.displayName || id,
+                image: userImage(profile, 128)
+            }))
+            .catch(() => {
+                requests.delete(id);
+                return null;
+            });
+        requests.set(id, request);
+        return request;
     };
 }
 
-function RelationshipPlayerSelect({
-    options,
-    value,
-    selectedLabel,
-    excludedId,
-    placeholder,
-    onSelect,
-    lookup
-}) {
-    const [input, setInput] = useState(selectedLabel);
-    const [found, setFound] = useState([]);
-    const [profile, setProfile] = useState(null);
-    useEffect(() => setInput(selectedLabel), [selectedLabel]);
-    const query = input === selectedLabel && value ? '' : input.trim();
-    useEffect(() => {
-        let active = true;
-        setFound([]);
-        setProfile(null);
-        if (!query) return;
-        const timer = setTimeout(() => {
-            const id = query.toLowerCase();
-            if (isUserId(id)) {
-                if (id !== excludedId)
-                    lookup(id).then((person) => {
-                        if (active) setProfile(person);
-                    });
-                return;
-            }
-            commands
-                .appSeenPlayersSearch(query, 50)
-                .then((rows) => {
-                    if (active)
-                        setFound(
-                            rows.map((row) => ({
-                                id: row.userId,
-                                label:
-                                    row.displayName ||
-                                    row.matchedName ||
-                                    row.userId
-                            }))
-                        );
-                })
-                .catch(() => {});
-        }, 250);
-        return () => {
-            active = false;
-            clearTimeout(timer);
-        };
-    }, [query, excludedId, lookup]);
-    const choices = useMemo(() => {
-        const q = query.toLowerCase();
-        const merged = new Map();
-        for (const option of options)
-            if (
-                option.label.toLowerCase().includes(q) ||
-                option.id.toLowerCase().includes(q)
-            )
-                merged.set(option.id, option);
-        for (const option of found)
-            if (option.id && !merged.has(option.id))
-                merged.set(option.id, option);
-        if (profile) merged.set(profile.id, profile);
-        merged.delete(excludedId);
-        return merged;
-    }, [options, query, found, profile, excludedId]);
-    const items = useMemo(() => [...choices.keys()], [choices]);
-    const label = useCallback(
-        (id) => choices.get(id)?.label || (id === value ? selectedLabel : id),
-        [choices, value, selectedLabel]
-    );
-    return (
-        <Combobox
-            items={items}
-            filter={null}
-            value={value || null}
-            itemToStringLabel={label}
-            inputValue={input}
-            onInputValueChange={(text, details) => {
-                setInput(text);
-                if (!text && value && details.reason === 'input-change')
-                    onSelect('', '');
-            }}
-            onValueChange={(id) => {
-                if (id) onSelect(id, label(id));
-            }}
-        >
-            <ComboboxInput
-                className="w-full"
-                aria-label={placeholder}
-                placeholder={placeholder}
-                onKeyDown={(event) => {
-                    const id = event.currentTarget.value.trim().toLowerCase();
-                    if (event.key === 'Enter' && isUserId(id)) {
-                        event.preventDefault();
-                        event.preventBaseUIHandler();
-                        if (id !== excludedId) onSelect(id, label(id));
-                    }
-                }}
-            />
-            <ComboboxContent>
-                <ComboboxList>
-                    {(id) => (
-                        <ComboboxItem key={id} value={id}>
-                            {choices.get(id)?.image ? (
-                                <img
-                                    alt=""
-                                    className="mr-2 size-6 rounded-full"
-                                    src={choices.get(id).image}
-                                />
-                            ) : null}
-                            <span className="truncate">{label(id)}</span>
-                        </ComboboxItem>
-                    )}
-                </ComboboxList>
-            </ComboboxContent>
-        </Combobox>
-    );
-}
-function groupOverlapsByLocation(overlapRows, selfSessions) {
-    const grouped = new Map();
+type SelfSessions = {
+    spans: ReturnType<typeof locationSpans>;
+    loaded: boolean;
+};
+function groupOverlapsByLocation(
+    overlapRows: PairRow[],
+    selfSessions: SelfSessions
+) {
+    const grouped = new Map<
+        string,
+        {
+            location: string;
+            worldName: string;
+            coexistenceTime: number;
+            joinLeavesCount: number;
+            latestStartMs: number;
+            evidenceRow: PairRow;
+            nameMatched: boolean;
+        }
+    >();
 
     for (const row of overlapRows) {
         const key = row.location;
-        if (!grouped.has(key)) {
-            grouped.set(key, {
+        let item = grouped.get(key);
+        if (!item) {
+            item = {
                 location: row.location,
                 worldName: row.worldName,
                 coexistenceTime: 0,
@@ -232,10 +135,9 @@ function groupOverlapsByLocation(overlapRows, selfSessions) {
 
                 evidenceRow: row,
                 nameMatched: false
-            });
+            };
+            grouped.set(key, item);
         }
-
-        const item = grouped.get(key);
         item.coexistenceTime += row.overlapMs;
         item.joinLeavesCount += 1;
 
@@ -285,7 +187,9 @@ function groupOverlapsByLocation(overlapRows, selfSessions) {
     return results.sort((a, b) => b.latestStartMs - a.latestStartMs);
 }
 
-function computeTotalTime(groupedItems) {
+function computeTotalTime(
+    groupedItems: ReturnType<typeof groupOverlapsByLocation>
+) {
     return groupedItems.reduce((acc, item) => acc + item.coexistenceTime, 0);
 }
 
@@ -307,11 +211,13 @@ export function TwoPersonRelationshipPage() {
         [friendsById, trackedEntries, trackedAccountId, currentUserId]
     );
 
-    const [selectedNames, setSelectedNames] = useState({});
+    const [selectedNames, setSelectedNames] = useState<Record<string, string>>(
+        {}
+    );
     const [leftUserId, setLeftUserId] = useState('');
     const [rightUserId, setRightUserId] = useState('');
     const [lookup] = useState(createLookup);
-    const resolveLabel = (id) =>
+    const resolveLabel = (id: string) =>
         friendOptions.find((option) => option.id === id)?.label ||
         selectedNames[id] ||
         id;
@@ -334,21 +240,23 @@ export function TwoPersonRelationshipPage() {
     }, [leftUserId, rightUserId, selectedNames, lookup]);
     const [status, setStatus] = useState('idle');
     const [detail, setDetail] = useState('');
-    const [overlapRows, setOverlapRows] = useState([]);
-    const [selfSessions, setSelfSessions] = useState({
+    const [overlapRows, setOverlapRows] = useState<PairRow[]>([]);
+    const [selfSessions, setSelfSessions] = useState<SelfSessions>({
         spans: [],
         loaded: false
     });
     const [revision, refresh] = useState(0);
     const [showSelfPresence, setShowSelfPresence] = useState(false);
-    const [peakCounts, setPeakCounts] = useState(new Map());
+    const [peakCounts, setPeakCounts] = useState(
+        new Map<string, number | null>()
+    );
 
     useEffect(() => {
         let active = true;
-        setPeakCounts(new Map());
+        setPeakCounts(new Map<string, number | null>());
         const locations = [...new Set(overlapRows.map((row) => row.location))];
         void (async () => {
-            const counts = new Map();
+            const counts = new Map<string, number | null>();
             for (const location of locations) {
                 if (
                     !active ||
@@ -397,7 +305,7 @@ export function TwoPersonRelationshipPage() {
         setStatus('running');
         setDetail(t('view.charts.two_person_relationship.status.loading'));
 
-        const history = async (targetUserId) => {
+        const history = async (targetUserId: string) => {
             const rows = await feedRepository
                 .queryFeedUserHistory({
                     userId: currentUserId,
@@ -430,7 +338,7 @@ export function TwoPersonRelationshipPage() {
                 }));
                 const leftName = leftLabel === leftUserId ? '' : leftLabel;
                 const rightName = rightLabel === rightUserId ? '' : rightLabel;
-                const result = await invoke('app__jirai_pair_copresence', {
+                const result = await queryPairCopresence({
                     leftId: leftUserId,
                     rightId: rightUserId,
                     leftName,
@@ -495,12 +403,12 @@ export function TwoPersonRelationshipPage() {
         leftUserId && rightUserId && leftUserId !== rightUserId
     );
 
-    function handleFriendASelect(friendId, name) {
+    function handleFriendASelect(friendId: string, name: string) {
         setSelectedNames((old) => ({ ...old, [friendId]: name }));
         setLeftUserId(friendId);
     }
 
-    function handleFriendBSelect(friendId, name) {
+    function handleFriendBSelect(friendId: string, name: string) {
         setSelectedNames((old) => ({ ...old, [friendId]: name }));
         setRightUserId(friendId);
     }
@@ -512,14 +420,14 @@ export function TwoPersonRelationshipPage() {
         setOverlapRows([]);
     }
 
-    function openInstance(location) {
+    function openInstance(location: string) {
         if (!location) return;
         const parsed = parseLocation(location);
         const worldId = parsed?.tag || parsed?.worldId || location;
         openWorldDialog({ worldId });
     }
 
-    function resolveCreatorName(creatorId) {
+    function resolveCreatorName(creatorId: string) {
         if (!creatorId) return null;
         const friend = friendsById[creatorId];
         return friend?.displayName || creatorId;
@@ -537,9 +445,11 @@ export function TwoPersonRelationshipPage() {
                             {t('view.charts.two_person_relationship.header')}
                         </span>
                         <HoverCard>
-                            <HoverCardTrigger asChild>
-                                <InfoIcon className="ml-1 size-3.5 cursor-help opacity-70" />
-                            </HoverCardTrigger>
+                            <HoverCardTrigger
+                                render={
+                                    <InfoIcon className="ml-1 size-3.5 cursor-help opacity-70" />
+                                }
+                            />
                             <HoverCardContent
                                 side="bottom"
                                 align="start"
@@ -556,13 +466,11 @@ export function TwoPersonRelationshipPage() {
                 </div>
 
                 <p className="text-muted-foreground mt-3 text-xs">
-                    {t('jirai.two_person_relationship.search_hint', {
-                        defaultValue: '可以输入名字或 UID'
-                    })}
+                    {t('jirai.two_person_relationship.search_hint')}
                 </p>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                     <div className="min-w-0 flex-[1_1_13rem]">
-                        <RelationshipPlayerSelect
+                        <RelationshipUserPicker
                             options={friendOptions}
                             lookup={lookup}
                             selectedLabel={leftLabel}
@@ -570,27 +478,26 @@ export function TwoPersonRelationshipPage() {
                             excludedId={rightUserId}
                             onSelect={handleFriendASelect}
                             placeholder={t(
-                                'jirai.two_person_relationship.select_player_a',
-                                {
-                                    defaultValue: 'Select player A'
-                                }
+                                'jirai.two_person_relationship.select_player_a'
                             )}
                         />
                     </div>
 
                     <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                className="shrink-0 rounded-full"
-                                disabled={!leftUserId && !rightUserId}
-                                onClick={swapFriends}
-                            >
-                                <ArrowLeftRightIcon className="size-4" />
-                            </Button>
-                        </TooltipTrigger>
+                        <TooltipTrigger
+                            render={
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="shrink-0 rounded-full"
+                                    disabled={!leftUserId && !rightUserId}
+                                    onClick={swapFriends}
+                                >
+                                    <ArrowLeftRightIcon className="size-4" />
+                                </Button>
+                            }
+                        />
                         <TooltipContent side="top">
                             {t(
                                 'view.charts.two_person_relationship.swap_friends'
@@ -599,7 +506,7 @@ export function TwoPersonRelationshipPage() {
                     </Tooltip>
 
                     <div className="min-w-0 flex-[1_1_13rem]">
-                        <RelationshipPlayerSelect
+                        <RelationshipUserPicker
                             options={friendOptions}
                             lookup={lookup}
                             selectedLabel={rightLabel}
@@ -607,38 +514,37 @@ export function TwoPersonRelationshipPage() {
                             excludedId={leftUserId}
                             onSelect={handleFriendBSelect}
                             placeholder={t(
-                                'jirai.two_person_relationship.select_player_b',
-                                {
-                                    defaultValue: 'Select player B'
-                                }
+                                'jirai.two_person_relationship.select_player_b'
                             )}
                         />
                     </div>
 
                     <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                className="shrink-0 rounded-full"
-                                disabled={
-                                    !hasBothSelected || status === 'running'
-                                }
-                                onClick={() => refresh((n) => n + 1)}
-                            >
-                                <RefreshCcwIcon
-                                    className={[
-                                        'size-4',
-                                        status === 'running'
-                                            ? 'animate-spin'
-                                            : ''
-                                    ]
-                                        .filter(Boolean)
-                                        .join(' ')}
-                                />
-                            </Button>
-                        </TooltipTrigger>
+                        <TooltipTrigger
+                            render={
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="shrink-0 rounded-full"
+                                    disabled={
+                                        !hasBothSelected || status === 'running'
+                                    }
+                                    onClick={() => refresh((n) => n + 1)}
+                                >
+                                    <RefreshCcwIcon
+                                        className={[
+                                            'size-4',
+                                            status === 'running'
+                                                ? 'animate-spin'
+                                                : ''
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' ')}
+                                    />
+                                </Button>
+                            }
+                        />
                         <TooltipContent side="top">
                             {t('common.actions.refresh')}
                         </TooltipContent>
@@ -724,33 +630,30 @@ export function TwoPersonRelationshipPage() {
                                         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
                                             <span className="text-muted-foreground text-xs">
                                                 {t(
-                                                    'jirai.relationship_evidence.observed_peak',
-                                                    {
-                                                        defaultValue:
-                                                            '本地记录峰值人数'
-                                                    }
+                                                    'jirai.relationship_evidence.observed_peak'
                                                 )}
                                                 :{' '}
                                                 {peakCounts.get(
                                                     item.location
                                                 ) ??
                                                     t(
-                                                        'jirai.relationship_evidence.unknown',
-                                                        { defaultValue: '未知' }
+                                                        'jirai.relationship_evidence.unknown'
                                                     )}
                                             </span>
                                             {item.instanceCreatorId ? (
                                                 <Tooltip>
-                                                    <TooltipTrigger asChild>
-                                                        <span className="text-muted-foreground flex items-center gap-1 text-xs">
-                                                            <CrownIcon className="size-3 shrink-0" />
-                                                            <span className="max-w-[120px] truncate">
-                                                                {resolveCreatorName(
-                                                                    item.instanceCreatorId
-                                                                )}
+                                                    <TooltipTrigger
+                                                        render={
+                                                            <span className="text-muted-foreground flex items-center gap-1 text-xs">
+                                                                <CrownIcon className="size-3 shrink-0" />
+                                                                <span className="max-w-[120px] truncate">
+                                                                    {resolveCreatorName(
+                                                                        item.instanceCreatorId
+                                                                    )}
+                                                                </span>
                                                             </span>
-                                                        </span>
-                                                    </TooltipTrigger>
+                                                        }
+                                                    />
                                                     <TooltipContent side="top">
                                                         {t(
                                                             'view.charts.two_person_relationship.instance_creator'
@@ -786,11 +689,7 @@ export function TwoPersonRelationshipPage() {
                                             {item.nameMatched ? (
                                                 <span className="text-xs">
                                                     {t(
-                                                        'jirai.two_person_relationship.name_match',
-                                                        {
-                                                            defaultValue:
-                                                                '按名字匹配'
-                                                        }
+                                                        'jirai.two_person_relationship.name_match'
                                                     )}
                                                 </span>
                                             ) : null}
@@ -818,23 +717,16 @@ export function TwoPersonRelationshipPage() {
                                                                 'view.charts.two_person_relationship.self_not_present'
                                                             )
                                                           : t(
-                                                                'jirai.two_person_relationship.self_unknown',
-                                                                {
-                                                                    defaultValue:
-                                                                        '不确定'
-                                                                }
+                                                                'jirai.two_person_relationship.self_unknown'
                                                             )}
                                                 </span>
                                             ) : null}
                                             <span
                                                 className={[
                                                     'shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium leading-none',
-                                                    item.initiator === 'mutual'
-                                                        ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400'
-                                                        : item.initiator ===
-                                                            'unknown'
-                                                          ? 'bg-zinc-500/15 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-800'
-                                                          : 'text-orange-600 dark:text-orange-400'
+                                                    item.initiator === 'unknown'
+                                                        ? 'bg-zinc-500/15 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-800'
+                                                        : 'text-orange-600 dark:text-orange-400'
                                                 ].join(' ')}
                                                 style={
                                                     item.initiator ===
@@ -857,17 +749,7 @@ export function TwoPersonRelationshipPage() {
                                                         (item.initiator ===
                                                         'unknown'
                                                             ? 'unknown_order'
-                                                            : item.initiator),
-                                                    {
-                                                        defaultValue:
-                                                            item.initiator ===
-                                                            'unknown'
-                                                                ? '进入先后未知（近时记录不等于共同进入）'
-                                                                : item.initiator ===
-                                                                    'leftPlayer'
-                                                                  ? '左侧玩家较晚出现于记录'
-                                                                  : '右侧玩家较晚出现于记录'
-                                                    }
+                                                            : item.initiator)
                                                 )}
                                             </span>
                                         </div>

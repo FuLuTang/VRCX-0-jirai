@@ -4,6 +4,7 @@ use vrcx_0_contracts::friend_log::{
     FriendLogCurrentOutput, FriendLogHistoryEntryInput, FriendLogHistoryOutput,
     FriendLogHistoryQueryInput,
 };
+use vrcx_0_contracts::jirai::JiraiPairOutput;
 use vrcx_0_contracts::local_moderation::LocalModerationOutput;
 use vrcx_0_contracts::mutual_graph::MutualGraphSnapshotOutput;
 use vrcx_0_contracts::profile_bio::ProfileBioOutput;
@@ -22,7 +23,7 @@ impl LocalDataStore {
         right_id: String,
         right_name: String,
         feed_locations: Vec<String>,
-    ) -> Result<serde_json::Value> {
+    ) -> Result<JiraiPairOutput> {
         Ok(vrcx_0_persistence::jirai_pair_copresence::query(
             self.db.as_ref(),
             owner,

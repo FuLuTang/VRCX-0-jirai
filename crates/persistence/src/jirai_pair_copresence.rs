@@ -1,4 +1,5 @@
-use serde_json::{json, Value};
+use serde_json::json;
+use vrcx_0_contracts::jirai::{JiraiPairLocation, JiraiPairOutput, JiraiPairRow};
 use vrcx_0_core::OwnerId;
 
 use crate::common::{row_i64, row_string, ParamsBuilder};
@@ -35,7 +36,7 @@ pub fn query(
     right_id: &str,
     right_name: &str,
     feed_locations: &[String],
-) -> Result<Value, Error> {
+) -> Result<JiraiPairOutput, Error> {
     let params = ParamsBuilder::new()
         .set("owner", owner_id_for_filter(db, owner)?)
         .set("left_id", left_id)
@@ -48,29 +49,60 @@ pub fn query(
     let mut locations = Vec::new();
     for row in db.execute(PAIR_SQL, &params)? {
         let kind = row_string(&row, 2);
-        let mut event = json!({
-            "rowId": row_i64(&row, 0),
-            "created_at": row_string(&row, 1),
-            "type": kind,
-            "location": row_string(&row, 5),
-            "time": row_i64(&row, 6),
-        });
+        let row_id = row_i64(&row, 0);
+        let created_at = row_string(&row, 1);
+        let location = row_string(&row, 5);
+        let time = row_i64(&row, 6);
         if kind == "Location" {
-            event["worldName"] = json!(row_string(&row, 3));
-            locations.push(event);
+            locations.push(JiraiPairLocation {
+                row_id,
+                created_at,
+                kind,
+                location,
+                time,
+                world_name: row_string(&row, 3),
+            });
         } else {
-            event["displayName"] = json!(row_string(&row, 3));
-            event["userId"] = json!(row_string(&row, 4));
-            rows.push(event);
+            rows.push(JiraiPairRow {
+                row_id,
+                created_at,
+                kind,
+                location,
+                time,
+                display_name: row_string(&row, 3),
+                user_id: row_string(&row, 4),
+            });
         }
     }
-    Ok(json!({ "rows": rows, "locations": locations }))
+    Ok(JiraiPairOutput { rows, locations })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use rusqlite::{named_params, Connection};
+
+    #[test]
+    fn serializes_pair_evidence_in_camel_case() -> serde_json::Result<()> {
+        let output = JiraiPairOutput {
+            rows: vec![JiraiPairRow {
+                kind: "OnPlayerLeft".into(),
+                user_id: "a".into(),
+                created_at: "2026-01-01T00:00:00Z".into(),
+                ..Default::default()
+            }],
+            locations: vec![JiraiPairLocation {
+                world_name: "World".into(),
+                ..Default::default()
+            }],
+        };
+        let value = serde_json::to_value(output)?;
+        assert_eq!(value["rows"][0]["type"], "OnPlayerLeft");
+        assert_eq!(value["rows"][0]["userId"], "a");
+        assert_eq!(value["rows"][0]["createdAt"], "2026-01-01T00:00:00Z");
+        assert_eq!(value["locations"][0]["worldName"], "World");
+        Ok(())
+    }
 
     #[test]
     fn limits_to_pair_and_related_visits() -> rusqlite::Result<()> {
