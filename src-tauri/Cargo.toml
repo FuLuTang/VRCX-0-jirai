@@ -44,7 +44,6 @@ tauri-plugin-autostart = "2"
 tauri-plugin-window-state = "2"
 percent-encoding = { workspace = true }
 reqwest = { workspace = true, features = ["stream", "socks"] }
-sha2 = { workspace = true }
 tempfile = "3"
 vrcx-0-core = { path = "../crates/core" }
 vrcx-0-platform = { path = "../crates/platform" }

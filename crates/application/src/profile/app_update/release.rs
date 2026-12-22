@@ -146,7 +146,11 @@ pub(super) fn is_stable_release_newer_than_preview_build(
         .unwrap_or(false)
 }
 
-fn resolve_installer_asset<'a>(assets: &'a [AppUpdateCatalogAsset], target: &str, version: &str) -> Option<&'a AppUpdateCatalogAsset> {
+fn resolve_installer_asset<'a>(
+    assets: &'a [AppUpdateCatalogAsset],
+    target: &str,
+    version: &str,
+) -> Option<&'a AppUpdateCatalogAsset> {
     if target != "windows-x86_64-stable" {
         return None;
     }
@@ -154,11 +158,10 @@ fn resolve_installer_asset<'a>(assets: &'a [AppUpdateCatalogAsset], target: &str
     assets.iter().find(|asset| {
         asset.state.as_deref() == Some("uploaded")
             && asset.name.as_deref() == Some(name.as_str())
-            && asset.browser_download_url.as_deref().is_some_and(|url| !url.trim().is_empty())
-            && asset.digest.as_deref().is_some_and(|digest| {
-                digest.strip_prefix("sha256:").is_some_and(|hex|
-                    hex.len() == 64 && hex.bytes().all(|byte| byte.is_ascii_hexdigit()))
-            })
+            && asset
+                .browser_download_url
+                .as_deref()
+                .is_some_and(|url| !url.trim().is_empty())
     })
 }
 
@@ -172,10 +175,20 @@ pub(super) fn normalize_release(
     if release.prerelease != (parsed.channel == AppUpdateChannel::Beta) {
         return None;
     }
-    let installer = target.and_then(|target| resolve_installer_asset(&release.assets, target, &parsed.canonical_version));
-    let (manifest_url, resolved_target, updater_type, digest, size) = match installer {
-        Some(asset) => (asset.browser_download_url.clone().unwrap_or_default(), target.unwrap_or_default().to_string(), AppUpdateDeliveryKind::Tauri, asset.digest.clone(), asset.size),
-        None => (String::new(), String::new(), AppUpdateDeliveryKind::Manual, None, None),
+    let installer = target.and_then(|target| {
+        resolve_installer_asset(&release.assets, target, &parsed.canonical_version)
+    });
+    let (manifest_url, resolved_target, updater_type) = match installer {
+        Some(asset) => (
+            asset.browser_download_url.clone().unwrap_or_default(),
+            target.unwrap_or_default().to_string(),
+            AppUpdateDeliveryKind::Tauri,
+        ),
+        None => (
+            String::new(),
+            String::new(),
+            AppUpdateDeliveryKind::Manual,
+        ),
     };
     let display_name = release
         .name
@@ -195,7 +208,5 @@ pub(super) fn normalize_release(
         manifest_url,
         target: resolved_target,
         updater_type,
-        digest,
-        size,
     })
 }

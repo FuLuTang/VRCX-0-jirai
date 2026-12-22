@@ -475,19 +475,49 @@ fn normalize_release_requires_matching_installer_asset_when_required() {
     let name = "VRCX-0_1.2.3_windows_x86_64_setup.exe";
     let url = "https://example.test/installer.exe";
     let good = asset(name, "uploaded", url);
-    let normalized = normalize_release(&release("v1.2.3", false, vec![good.clone()]), Some("windows-x86_64-stable"), true).unwrap();
+    let normalized = normalize_release(
+        &release("v1.2.3", false, vec![good.clone()]),
+        Some("windows-x86_64-stable"),
+        true,
+    )
+    .unwrap();
     assert_eq!(normalized.updater_type, AppUpdateDeliveryKind::Tauri);
     assert_eq!(normalized.manifest_url, url);
     assert_eq!(normalized.size, Some(10));
     assert_eq!(normalized.digest, good.digest);
     let json = serde_json::to_value(&normalized).unwrap();
     assert!(json.get("digest").is_none() && json.get("size").is_none());
-    for bad in [asset("VRCX-0_1.2.4_windows_x86_64_setup.exe", "uploaded", url), asset(name, "uploading", url), AppUpdateCatalogAsset { digest: None, ..good.clone() }, AppUpdateCatalogAsset { digest: Some("sha256:bad".into()), ..good.clone() }] {
-        let manual = normalize_release(&release("v1.2.3", false, vec![bad]), Some("windows-x86_64-stable"), true).unwrap();
+    for bad in [
+        asset("VRCX-0_1.2.4_windows_x86_64_setup.exe", "uploaded", url),
+        asset(name, "uploading", url),
+        AppUpdateCatalogAsset {
+            digest: None,
+            ..good.clone()
+        },
+        AppUpdateCatalogAsset {
+            digest: Some("sha256:bad".into()),
+            ..good.clone()
+        },
+    ] {
+        let manual = normalize_release(
+            &release("v1.2.3", false, vec![bad]),
+            Some("windows-x86_64-stable"),
+            true,
+        )
+        .unwrap();
         assert_eq!(manual.updater_type, AppUpdateDeliveryKind::Manual);
         assert!(manual.manifest_url.is_empty());
     }
-    assert_eq!(normalize_release(&release("v1.2.3", false, vec![good]), Some("macos-aarch64-stable"), true).unwrap().updater_type, AppUpdateDeliveryKind::Manual);
+    assert_eq!(
+        normalize_release(
+            &release("v1.2.3", false, vec![good]),
+            Some("macos-aarch64-stable"),
+            true
+        )
+        .unwrap()
+        .updater_type,
+        AppUpdateDeliveryKind::Manual
+    );
 }
 
 #[test]
@@ -541,7 +571,10 @@ async fn install_switches_channels_using_the_verified_target_release() {
         let requests = context.port.download_requests.lock().unwrap();
         assert_eq!(requests.len(), 1);
         assert_eq!(requests[0].expected_version, target);
-        assert_eq!(requests[0].digest, Some(format!("sha256:{}", "a".repeat(64))));
+        assert_eq!(
+            requests[0].digest,
+            Some(format!("sha256:{}", "a".repeat(64)))
+        );
         assert_eq!(requests[0].size, Some(10));
         assert!(requests[0].allow_downgrades);
         assert_eq!(
@@ -693,14 +726,21 @@ async fn only_the_startup_check_auto_installs_an_available_update() {
 async fn missing_digest_falls_back_without_download() {
     let mut context = app_update_test_context([]);
     let inner = Arc::get_mut(&mut context.runtime.inner).unwrap();
-    let mut installer = asset("VRCX-0_2.15.1_windows_x86_64_setup.exe", "uploaded", "https://example.test/installer.exe");
+    let mut installer = asset(
+        "VRCX-0_2.15.1_windows_x86_64_setup.exe",
+        "uploaded",
+        "https://example.test/installer.exe",
+    );
     installer.digest = None;
     inner.release_catalog = Arc::new(TestAppUpdateReleaseCatalog {
         releases: vec![release("v2.15.1", false, vec![installer])],
     });
     let snapshot = context.runtime.run_check_cycle(true).await;
     assert!(snapshot.has_available_update);
-    assert_eq!(snapshot.release.unwrap().updater_type, AppUpdateDeliveryKind::Manual);
+    assert_eq!(
+        snapshot.release.unwrap().updater_type,
+        AppUpdateDeliveryKind::Manual
+    );
     assert_eq!(context.port.check_count.load(AtomicOrdering::Relaxed), 0);
     assert_eq!(context.port.download_count.load(AtomicOrdering::Relaxed), 0);
     assert_eq!(context.port.install_count.load(AtomicOrdering::Relaxed), 0);

@@ -32,6 +32,10 @@ impl DesktopRuntimeHostState {
         self.desktop.app_update.hydration_snapshot()
     }
 
+    pub async fn download_app_update(&self, version: &str) -> Result<()> {
+        Ok(self.desktop.app_update.download_update(version).await?)
+    }
+
     pub async fn install_app_update(
         &self,
         version: &str,

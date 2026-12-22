@@ -10,8 +10,6 @@ use crate::{Error, Result};
 #[derive(Clone, Debug, Default)]
 pub struct UpdaterCheckRequest {
     pub manifest_url: String,
-    pub digest: Option<String>,
-    pub size: Option<u64>,
     pub target: String,
     pub current_version: String,
     pub expected_version: String,

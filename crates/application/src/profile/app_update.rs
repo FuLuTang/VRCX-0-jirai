@@ -61,8 +61,6 @@ pub struct AppUpdateCatalogAsset {
     pub state: Option<String>,
     pub name: Option<String>,
     pub browser_download_url: Option<String>,
-    pub digest: Option<String>,
-    pub size: Option<u64>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -96,12 +94,6 @@ pub struct AppUpdateReleaseSnapshot {
     pub manifest_url: String,
     pub target: String,
     pub updater_type: AppUpdateDeliveryKind,
-    #[serde(skip)]
-    #[specta(skip)]
-    pub digest: Option<String>,
-    #[serde(skip)]
-    #[specta(skip)]
-    pub size: Option<u64>,
 }
 
 #[derive(Clone, Debug, Serialize, specta::Type)]
@@ -241,15 +233,16 @@ async fn run_check_inner(context: &AppUpdateCheckContext<'_>) -> Result<CheckOut
             ));
         }
         if release.updater_type == AppUpdateDeliveryKind::Manual {
-            return Ok(update_available_outcome(release, "A newer release is available; install it manually."));
+            return Ok(update_available_outcome(
+                release,
+                "A newer release is available; install it manually.",
+            ));
         }
 
         let manifest_check = context
             .port
             .check(UpdaterCheckRequest {
                 manifest_url: release.manifest_url.clone(),
-                digest: release.digest.clone(),
-                size: release.size,
                 target: target.to_string(),
                 current_version: context.app_version.to_string(),
                 expected_version: release.canonical_version.clone(),
@@ -512,6 +505,21 @@ impl AppUpdateRuntime {
         .await
     }
 
+    pub async fn download_update(&self, version: &str) -> Result<()> {
+        let release = self.release_for_version(version).await?;
+        loop {
+            let notified = self.inner.download_notify.notified();
+            tokio::pin!(notified);
+            notified.as_mut().enable();
+            let status = self.ensure_downloaded(&release).await?;
+            match status.phase {
+                AppUpdateDownloadPhase::Downloaded if status.version.as_deref() == Some(version) => return Ok(()),
+                AppUpdateDownloadPhase::Downloading => notified.await,
+                _ => return Err(Error::Custom(status.error.unwrap_or_else(|| "Update download failed.".into()))),
+            }
+        }
+    }
+
     pub async fn install(&self, version: &str) -> Result<UpdaterMetadata> {
         enum Action {
             UsePending(PendingDownload),
@@ -677,8 +685,6 @@ impl AppUpdateRuntime {
         let proxy = load_updater_proxy_url(self.inner.config.as_ref());
         let request = UpdaterCheckRequest {
             manifest_url: release.manifest_url.clone(),
-            digest: release.digest.clone(),
-            size: release.size,
             target: release.target.clone(),
             current_version: self.inner.build.app_version.clone(),
             expected_version: release.canonical_version.clone(),
@@ -855,8 +861,8 @@ impl AppUpdateRuntime {
         let auto_install = self
             .inner
             .config
-            .get_bool(CONFIG_AUTO_INSTALL_ON_STARTUP, true)
-            .unwrap_or(true);
+            .get_bool(CONFIG_AUTO_INSTALL_ON_STARTUP, false)
+            .unwrap_or(false);
         if !auto_install {
             return None;
         }
@@ -877,24 +883,6 @@ impl AppUpdateRuntime {
                 None
             }
         }
-    }
-
-    fn maybe_auto_background_download(&self, snapshot: &AppUpdateStatusSnapshot) {
-        if !snapshot.has_available_update {
-            return;
-        }
-        let Some(release) = snapshot.release.clone() else {
-            return;
-        };
-        if release.updater_type != AppUpdateDeliveryKind::Tauri {
-            return;
-        }
-        let runtime = self.clone();
-        self.inner.tasks.spawn(async move {
-            if let Err(error) = runtime.ensure_downloaded(&release).await {
-                tracing::warn!(error = %error, "auto-background-download failed");
-            }
-        });
     }
 
     pub fn start_loop(&self, tasks: TaskSupervisor) {
@@ -977,10 +965,6 @@ impl AppUpdateRuntime {
                 );
             }
         }
-        if snapshot.has_available_update {
-            self.maybe_auto_background_download(&snapshot);
-        }
-
         snapshot.should_notify = match &snapshot.release {
             Some(release) if snapshot.has_available_update => {
                 Some(release.canonical_version.clone()) != previous_release_version

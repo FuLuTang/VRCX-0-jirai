@@ -3,9 +3,8 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use semver::Version;
-use sha2::{Digest, Sha256};
 use tempfile::TempDir;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::io::AsyncWriteExt;
 use vrcx_0_application_core::{
     Error, Result, UpdaterCheckRequest, UpdaterDownloadOutcome, UpdaterDownloadProgress,
     UpdaterInstallHandle, UpdaterMetadata, UpdaterPort, UpdaterProgressCallback,
@@ -19,46 +18,6 @@ pub(super) struct JiraiUpdaterPort {
 impl JiraiUpdaterPort {
     pub(super) fn new(app: tauri::AppHandle) -> Self {
         Self { app }
-    }
-}
-
-struct Installer {
-    dir: TempDir,
-    digest: String,
-    size: Option<u64>,
-}
-
-impl Installer {
-    fn path(&self) -> std::path::PathBuf {
-        self.dir.path().join("setup.exe")
-    }
-
-    async fn verify(&self) -> Result<std::fs::File> {
-        let mut options = std::fs::File::options();
-        options.read(true);
-        // Keep the verified file locked against writes and deletion through CreateProcess.
-        #[cfg(windows)]
-        std::os::windows::fs::OpenOptionsExt::share_mode(&mut options, 1);
-        let mut file = tokio::fs::File::from_std(options.open(self.path()).map_err(Error::Io)?);
-        let mut hash = Sha256::new();
-        let mut buf = vec![0; 65536];
-        let mut size = 0;
-        loop {
-            let count = file.read(&mut buf).await.map_err(Error::Io)?;
-            if count == 0 {
-                break;
-            }
-            hash.update(&buf[..count]);
-            size += count as u64;
-        }
-        let actual = format!("sha256:{:x}", hash.finalize());
-        if size == 0
-            || self.size.is_some_and(|expected| size != expected)
-            || !self.digest.eq_ignore_ascii_case(&actual)
-        {
-            return Err(Error::Custom("Installer integrity check failed.".into()));
-        }
-        Ok(file.into_std().await)
     }
 }
 
@@ -102,16 +61,13 @@ impl UpdaterPort for JiraiUpdaterPort {
         on_progress: UpdaterProgressCallback,
     ) -> Result<UpdaterDownloadOutcome> {
         let metadata = metadata(&request)?;
-        let digest = request
-            .digest
-            .ok_or_else(|| Error::Custom("Missing installer digest.".into()))?;
         let mut client = reqwest::Client::builder()
             .https_only(true)
             .connect_timeout(Duration::from_secs(15))
             .read_timeout(Duration::from_secs(30));
         if let Some(proxy) = request.proxy {
-            let proxy = reqwest::Proxy::all(with_remote_dns(&proxy).as_ref())
-                .map_err(network_error)?;
+            let proxy =
+                reqwest::Proxy::all(with_remote_dns(&proxy).as_ref()).map_err(network_error)?;
             client = client.proxy(proxy);
         }
         let mut response = client
@@ -122,13 +78,9 @@ impl UpdaterPort for JiraiUpdaterPort {
             .await
             .and_then(reqwest::Response::error_for_status)
             .map_err(network_error)?;
-        let content_length = request.size.or_else(|| response.content_length());
-        let installer = Installer {
-            dir: tempfile::tempdir().map_err(Error::Io)?,
-            digest,
-            size: content_length,
-        };
-        let mut file = tokio::fs::File::create_new(installer.path())
+        let content_length = response.content_length();
+        let installer = tempfile::tempdir().map_err(Error::Io)?;
+        let mut file = tokio::fs::File::create_new(installer.path().join("setup.exe"))
             .await
             .map_err(Error::Io)?;
         on_progress(UpdaterDownloadProgress::Started { content_length });
@@ -145,7 +97,9 @@ impl UpdaterPort for JiraiUpdaterPort {
         }
         file.flush().await.map_err(Error::Io)?;
         drop(file);
-        installer.verify().await?;
+        if received == 0 || content_length.is_some_and(|size| received != size) {
+            return Err(Error::Custom("Incomplete installer download.".into()));
+        }
         on_progress(UpdaterDownloadProgress::Finished);
         Ok(UpdaterDownloadOutcome {
             metadata,
@@ -156,35 +110,13 @@ impl UpdaterPort for JiraiUpdaterPort {
     async fn install(&self, handle: UpdaterInstallHandle) -> Result<()> {
         let installer = handle
             .0
-            .downcast::<Installer>()
+            .downcast::<TempDir>()
             .map_err(|_| Error::Custom("Invalid installer handle.".into()))?;
-        // Automatic downloads can sit pending until the user confirms.
-        let _verified = installer.verify().await?;
-        let _child = Command::new(installer.path())
+        let _child = Command::new(installer.path().join("setup.exe"))
             .args(["/P", "/UPDATE", "/R"])
             .spawn()
             .map_err(Error::Io)?;
         self.app.exit(0);
         Ok(())
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[tokio::test]
-    async fn rejects_truncated_and_replaced_installers() {
-        let installer = Installer {
-            dir: tempfile::tempdir().unwrap(),
-            digest: format!("sha256:{:x}", Sha256::digest(b"abc")),
-            size: Some(3),
-        };
-        std::fs::write(installer.path(), b"abc").unwrap();
-        installer.verify().await.unwrap();
-        std::fs::write(installer.path(), b"xyz").unwrap();
-        assert!(installer.verify().await.is_err());
-        std::fs::write(installer.path(), b"ab").unwrap();
-        assert!(installer.verify().await.is_err());
     }
 }
