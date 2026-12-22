@@ -187,11 +187,7 @@ pub(super) fn normalize_release(
             target.unwrap_or_default().to_string(),
             AppUpdateDeliveryKind::Tauri,
         ),
-        None => (
-            String::new(),
-            String::new(),
-            AppUpdateDeliveryKind::Manual,
-        ),
+        None => (String::new(), String::new(), AppUpdateDeliveryKind::Manual),
     };
     let display_name = release
         .name

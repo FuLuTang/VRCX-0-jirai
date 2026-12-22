@@ -112,7 +112,7 @@ impl UpdaterPort for JiraiUpdaterPort {
             .0
             .downcast::<TempDir>()
             .map_err(|_| Error::Custom("Invalid installer handle.".into()))?;
-        let _child = Command::new(installer.path().join("setup.exe"))
+        let _child = Command::new(installer.keep().join("setup.exe"))
             .args(["/P", "/UPDATE", "/R"])
             .spawn()
             .map_err(Error::Io)?;
