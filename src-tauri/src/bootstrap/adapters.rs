@@ -413,11 +413,14 @@ impl TauriUpdaterPort {
     }
 }
 
+#[allow(dead_code)]
 const UPDATER_CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
+#[allow(dead_code)]
 const UPDATER_READ_TIMEOUT: Duration = Duration::from_secs(30);
 const UPDATE_ARTIFACT_PREFIX: &str = "vrcx-update-";
 const UPDATE_ARTIFACT_SUFFIX: &str = ".bin";
 
+#[allow(dead_code)]
 struct TauriPendingUpdate {
     update: Update,
     artifact_path: PathBuf,
@@ -433,6 +436,7 @@ fn update_cache_dir(app_handle: &tauri::AppHandle) -> ApplicationResult<PathBuf>
         })
 }
 
+#[allow(dead_code)]
 fn update_artifact_path(cache_dir: &Path, version: &str) -> PathBuf {
     let safe_version: String = version
         .chars()
@@ -509,6 +513,7 @@ fn cleanup_update_cache_dir(cache_dir: &Path, current_version: &semver::Version)
     });
 }
 
+#[allow(dead_code)]
 async fn read_cached_update_artifact(update: &Update, artifact_path: &Path) -> bool {
     let Ok(bytes) = tokio::fs::read(artifact_path).await else {
         return false;
@@ -527,6 +532,7 @@ async fn read_cached_update_artifact(update: &Update, artifact_path: &Path) -> b
     }
 }
 
+#[allow(dead_code)]
 async fn persist_update_artifact(artifact_path: &Path, bytes: &[u8]) -> ApplicationResult<()> {
     let partial_path = artifact_path.with_extension("part");
     let written = match tokio::fs::write(&partial_path, bytes).await {
@@ -541,6 +547,7 @@ async fn persist_update_artifact(artifact_path: &Path, bytes: &[u8]) -> Applicat
     })
 }
 
+#[allow(dead_code)]
 async fn read_verified_update_artifact(
     update: &Update,
     artifact_path: &Path,
@@ -559,6 +566,7 @@ async fn read_verified_update_artifact(
     Ok(bytes)
 }
 
+#[allow(dead_code)]
 fn updater_metadata_from(update: &Update) -> UpdaterMetadata {
     UpdaterMetadata {
         current_version: update.current_version.clone(),
@@ -572,6 +580,7 @@ fn updater_metadata_from(update: &Update) -> UpdaterMetadata {
     }
 }
 
+#[allow(dead_code)]
 async fn find_update(
     app_handle: &tauri::AppHandle,
     request: &UpdaterCheckRequest,
