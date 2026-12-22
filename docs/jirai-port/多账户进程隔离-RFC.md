@@ -1,6 +1,6 @@
 # 多账户进程隔离 RFC
 
-> 状态：主对话已审查设计结论；**仅 RFC，不实现多账户产品**。本文件是任务 10 的交付物，后续实现必须另开任务、另做安全评审。
+> 设计草案，尚未实现。当前客户端可以切换账号，信息补全也按账号调度，但同一时间只有一个活动会话。下文讨论的是多个账号同时在线。
 
 ## 1. 决策与不可变约束
 
@@ -19,13 +19,9 @@
 
 ## 2. 现有代码证据
 
-| 事实                               | 证据与影响                                                                                                                                                                                                                                                                                                                                                                        |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| runtime 是单一 profile 组装        | `/home/fulutang/Documents/Github/VRCX-0-jirai/crates/composition/src/state/runtime_host_state.rs:99-132` 的 `RuntimeHostState` 同时持有单个 storage、db、web、realtime、authenticated runtime 和 profile lock。单进程 session factory 将牵动全部单例上下文。                                                                                                                      |
-| HeadlessData 可作为 worker 基础    | 同文件 `:135-143` 显示 HeadlessData 禁止 encrypted writes；后续实现必须把它作为登录/密钥持久化的显式产品边界，而不能假设 manager 可代传凭据。                                                                                                                                                                                                                                     |
-| data-dir 已提供 profile 隔离基础   | `/home/fulutang/Documents/Github/VRCX-0-jirai/crates/platform/src/app_paths.rs:99-142` 支持 `--data-dir` 并验证目录；每 worker 用独立目录即可隔离 DB/config/cache/lock。                                                                                                                                                                                                          |
-| 多完整 GUI 在 Windows 不可作为方案 | `/home/fulutang/Documents/Github/VRCX-0-jirai/src-tauri/src/single_instance_gate.rs:14,77-102` 的 mutex 固定为 `Local\\VRCX-0.App.SingleInstanceGuard`；`/home/fulutang/Documents/Github/VRCX-0-jirai/src-tauri/src/app.rs:177-218` 在解析 data-dir 前就执行 guard，并注册 Tauri single-instance。                                                                                |
-| 旧 V4 是反例而非移植源             | `/home/fulutang/Documents/Github/VRCX-jirai/src/services/accountHub.js`、`/home/fulutang/Documents/Github/VRCX-jirai/src/services/accountSession.js`、`/home/fulutang/Documents/Github/VRCX-jirai/src/services/aggregatedView.js` 和 `/home/fulutang/Documents/Github/VRCX-jirai/docs/MULTI_ACCOUNT_V4_DETAIL_DESIGN.md` 均以同进程全局状态/DB prefix 交换为核心，与本 RFC 冲突。 |
+- `crates/composition/src/state/runtime_host_state.rs` 组装单个运行环境。按账号调度抓取任务并不会创建新的登录会话。
+- `crates/platform/src/app_paths.rs` 提供数据目录隔离基础；`src-tauri/src/single_instance_gate.rs` 限制 Windows 桌面实例。多开窗口不能替代账号隔离。
+- 旧版 `accountHub.js` 在同一进程切换全局状态和数据库前缀，不适合作为本方案的基础。
 
 ## 3. 路线比较
 
