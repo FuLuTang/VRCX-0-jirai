@@ -14,7 +14,6 @@ import { BackgroundImageSection } from './components/BackgroundImageSection';
 import { CommunityThemesSection } from './components/CommunityThemesSection';
 import { CustomCssSection } from './components/CustomCssSection';
 import { DeveloperThemesSection } from './components/DeveloperThemesSection';
-import { JiraiThemePicker } from './components/JiraiThemePicker';
 import { ThemeSourceSelector } from './components/ThemeSourceSelector';
 import { useThemesController } from './useThemesController';
 
@@ -87,7 +86,6 @@ export function ThemesPage() {
                     className="min-h-0 flex-1 overflow-y-auto pr-1"
                 >
                     <div className="mx-auto flex w-full max-w-6xl flex-col gap-3">
-                        <JiraiThemePicker />
                         <ThemeSourceSelector
                             customCssBadge={customCssBadge}
                             visibleSource={visibleSource}
