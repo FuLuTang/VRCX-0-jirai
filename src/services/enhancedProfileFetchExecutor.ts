@@ -193,6 +193,10 @@ export function createProfileFetchExecutor(
                         )
                     };
                 try {
+                    if (!target.isFriend && dependencies.getFriends()[userId]) {
+                        processed += 1;
+                        return;
+                    }
                     profile = await dependencies.getUserProfile({
                         userId,
                         force: true,
@@ -314,6 +318,7 @@ export function createProfileFetchExecutor(
                         };
                     if (
                         !target.isFriend &&
+                        !dependencies.getFriends()[userId] &&
                         dependencies.updateName &&
                         profile.displayName?.trim()
                     ) {

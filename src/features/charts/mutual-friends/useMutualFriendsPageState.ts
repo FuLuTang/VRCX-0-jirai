@@ -87,6 +87,12 @@ export function useMutualFriendsPageState() {
         reloadToken: reloadToken + backfillRevision
     });
 
+    const trackedUsers = useMemo(() => {
+        const friends = new Set(orderedFriendIds);
+        return snapshot.snapshotData.trackedUsers.filter(
+            ({ userId }) => !friends.has(userId)
+        );
+    }, [snapshot.snapshotData.trackedUsers, orderedFriendIds]);
     const baseGraph = useMemo(
         () =>
             buildMutualFriendsBaseGraph(
@@ -95,14 +101,14 @@ export function useMutualFriendsPageState() {
                 friendLabelsById,
                 excludedFriendIds,
                 snapshot.snapshotData.historicalLinks,
-                snapshot.snapshotData.trackedUsers,
+                trackedUsers,
                 snapshot.snapshotData.manualLinks
             ),
         [
             excludedFriendIds,
             friendLabelsById,
             snapshot.snapshotData.historicalLinks,
-            snapshot.snapshotData.trackedUsers,
+            trackedUsers,
             snapshot.snapshotData.manualLinks,
             snapshot.snapshotData.meta,
             snapshot.snapshotData.snapshot
@@ -172,7 +178,7 @@ export function useMutualFriendsPageState() {
                 snapshot.snapshotData.snapshot,
                 friendsById,
                 currentUserId,
-                snapshot.snapshotData.trackedUsers,
+                trackedUsers,
                 snapshot.snapshotData.manualLinks,
                 snapshot.snapshotData.historicalLinks
             ),
@@ -182,7 +188,7 @@ export function useMutualFriendsPageState() {
             snapshot.snapshotData.historicalLinks,
             snapshot.snapshotData.manualLinks,
             snapshot.snapshotData.snapshot,
-            snapshot.snapshotData.trackedUsers
+            trackedUsers
         ]
     );
 
@@ -249,9 +255,7 @@ export function useMutualFriendsPageState() {
     const { fetchProgress, handleCancelFetch, handleFetchGraph } =
         useMutualFriendsGraphFetch({
             currentUserId,
-            trackedUserIds: snapshot.snapshotData.trackedUsers.map(
-                (user) => user.userId
-            ),
+            trackedUserIds: trackedUsers.map((user) => user.userId),
             reloadSnapshot: snapshot.reloadSnapshot,
             setDetail: snapshot.setDetail
         });
@@ -262,7 +266,7 @@ export function useMutualFriendsPageState() {
         displayName: string,
         tracked: boolean
     ) {
-        if (!currentUserId || !userId) {
+        if (!currentUserId || !userId || friendsById[userId]) {
             return;
         }
         try {
@@ -424,7 +428,7 @@ export function useMutualFriendsPageState() {
             currentUserId,
             showNonFriends,
             resolvedTheme,
-            trackedUsers: snapshot.snapshotData.trackedUsers,
+            trackedUsers,
             manualLinks: snapshot.snapshotData.manualLinks,
             detail: snapshot.detail,
             edgeCount: filteredGraph.links.length,
