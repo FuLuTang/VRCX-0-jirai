@@ -123,6 +123,10 @@ jobs:
               with:
                   cache-key: ci-linux-clippy
                   save-cache: ${{ github.ref == 'refs/heads/master' && github.event_name == 'push' }}
+            - run: |
+                  cargo tree -p vrcx-0 >/dev/null
+                  cargo fmt --all
+                  git diff -- Cargo.lock crates src-tauri/src
             - run: npm run rust:fmt:check
             - run: mkdir -p dist && printf '<!doctype html><html><body></body></html>' > dist/index.html
             - run: npm run rust:clippy:ci
