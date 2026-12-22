@@ -1,27 +1,14 @@
-# jirai-port 文档索引
+# 地雷版移植文档
 
-本目录保存 VRCX-0 的 Jirai 移植分支的规划、参考与记录文档。每份文档后的括号标注其状态：现行 / 参考 / 计划 / 记录。
+以 `main` 的 `df3171b19`（PR #28）为准。代码已接入不等于已通过实机验收。
 
-## 根目录
+- [功能完成度](参考/VRCX-0-jirai%20功能板块完成度清单.md)：哪些能用，哪些没有移植。
+- [功能图谱](参考/VRCX-JIRAI新增功能图谱.md)：从界面入口看数据来源和限制。
+- [待手测清单](待手测清单.md)：本轮需要在桌面端确认的七项行为。
+- [维护待办](jirai-feature-backlog.md)：审查发现但还没解决的问题。
+- [旧版功能清单](旧版功能清单.md)和[代码映射](参考/VRCX-JIRAI功能锚点与VRCX-0语义映射.md)：对照旧版行为，定位当前实现。
+- [多账户进程隔离 RFC](多账户进程隔离-RFC.md)：并发登录的设计草案。
 
-- [待手测清单.md](待手测清单.md) —— GUI 手测清单，P0 部分已在 pc114514 上完成，只剩 P1 的 GUI 手测需要人来做（现行）。
-- [旧版功能清单.md](旧版功能清单.md) —— 旧版 Electron/Vue 仓库中 Jirai 自有行为的盘点与对照（用户在维护）。
-- [jirai-feature-backlog.md](jirai-feature-backlog.md) —— VRCX-0-jirai 相对 VRCX-jirai 缺失或有差异的功能清单与验收状态，后续功能状态的主清单（现行）。
-- [多账户进程隔离-RFC.md](多账户进程隔离-RFC.md) —— 多账户进程隔离的设计 RFC，结论为主对话已审查、仅 RFC 不实现多账户产品（暂缓）。
-- [workflowUI示意图.png](workflowUI示意图.png) —— 增强型信息抓取面板（workflowUI）的设计图。
+## 更新与上游同步
 
-## 参考/
-
-- [参考/VRCX-JIRAI新增功能图谱.md](参考/VRCX-JIRAI新增功能图谱.md) —— 统计 VRCX-jirai 相对上游 VRCX 的新增功能（17 个条目），v3 接手复审版（参考）。
-- [参考/VRCX-JIRAI功能锚点与VRCX-0语义映射.md](参考/VRCX-JIRAI功能锚点与VRCX-0语义映射.md) —— 为上述 17 个条目逐项定位根入口点、建立基础，并在 VRCX-0-jirai 源码中找出同类语义（参考）。
-- [参考/VRCX-0-jirai 功能板块完成度清单.md](参考/VRCX-0-jirai%20功能板块完成度清单.md) —— 对 17 个功能板块逐项判定在 VRCX-0-jirai 中的完成度，v2 接手复审版（参考）。
-
-上游合并流程仅记录在外部文档中。
-
----
-
-本地/ 目录存放个人机器与环境记录，不入库。
-
-## 已删除的文档
-
-> 参考/、计划/ 里提到的 `JIRAI_移植说明.md`、`docs/jirai-port/执行任务/`、`后续迁移计划.md`、`评审结论与迭代计划.md` 以及 `docs/jirai-port/reports/` 下的复杂功能报告已于 2026-11-27 删除，原文可用 `git show e6143d256:<路径>` 查看。`总执行规划.md`（自述为历史规划）、`2026-10-13-实机验收与修复队列.md`、`三条功能链路还原记录.md` 于 2026-11-28 合并进 main 时删除，原文可用 `git show ea3142a47:docs/jirai-port/<文件名>` 查看。`reports/` 下带时间戳的过程报告（例如 `reports/2026-11-16T2308Z-merge/`、`reports/2026-11-18T0040Z-pc-vs-github-jirai-audit/`、`reports/2026-11-18T1721Z-storage-env-audit/`、`reports/2026-11-20T1845Z-mimi-revert/`）没有并入本目录，原文在 MIMI 分支的历史里，可用 `git show archive/MIMI:<路径>`（即 `855f9e06f`）查看；MIMI 分支已于 2026-12-03 删除，历史由这个标签保留。
+用户在更新弹窗中打开[地雷版发布页](https://github.com/FuLuTang/VRCX-0-jirai/releases)，自行下载安装。维护者只在上游发布测试版或正式版标签时合并上游代码；上游安装包不含地雷版功能。
