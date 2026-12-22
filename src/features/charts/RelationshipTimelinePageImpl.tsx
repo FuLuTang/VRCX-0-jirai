@@ -41,6 +41,14 @@ import {
     initialRelationshipTimelineZoom
 } from './relationshipHistory';
 
+const DEFAULT_TOP_COUNT = 5;
+const MAX_TOP_COUNT = 10;
+const DEFAULT_SCALE = 53;
+const MAX_SCALE = 100;
+const MAX_BUCKET_DAYS = 90;
+const FILTER_DEBOUNCE_MS = 1000;
+const ZOOM_DEBOUNCE_MS = 250;
+
 const COLORS = [
     '#5470c6',
     '#91cc75',
@@ -55,7 +63,7 @@ const COLORS = [
 ];
 
 function bucketDaysFromSlider(value: number) {
-    return Math.max(1, Math.round(90 ** (value / 100)));
+    return Math.max(1, Math.round(MAX_BUCKET_DAYS ** (value / MAX_SCALE)));
 }
 
 function escapeTooltipHtml(value: unknown) {
@@ -217,10 +225,10 @@ export function RelationshipTimelinePage() {
         'idle' | 'loading' | 'ready' | 'error'
     >('idle');
     const [refreshVersion, setRefreshVersion] = useState(0);
-    const [topCount, setTopCount] = useState(5);
-    const [scale, setScale] = useState(53);
-    const [settledTopCount, setSettledTopCount] = useState(5);
-    const [settledScale, setSettledScale] = useState(53);
+    const [topCount, setTopCount] = useState(DEFAULT_TOP_COUNT);
+    const [scale, setScale] = useState(DEFAULT_SCALE);
+    const [settledTopCount, setSettledTopCount] = useState(DEFAULT_TOP_COUNT);
+    const [settledScale, setSettledScale] = useState(DEFAULT_SCALE);
     const [showOthers, setShowOthers] = useState(false);
     const [friendsOnly, setFriendsOnly] = useState(false);
     const [settledShowOthers, setSettledShowOthers] = useState(false);
@@ -239,7 +247,7 @@ export function RelationshipTimelinePage() {
             setSettledScale(scale);
             setSettledShowOthers(showOthers);
             setSettledFriendsOnly(friendsOnly);
-        }, 1000);
+        }, FILTER_DEBOUNCE_MS);
 
         return () => window.clearTimeout(timeout);
     }, [friendsOnly, scale, showOthers, topCount]);
@@ -401,7 +409,7 @@ export function RelationshipTimelinePage() {
                 window.clearTimeout(zoomTimer.current);
                 zoomTimer.current = window.setTimeout(
                     () => setZoom(zoomRef.current),
-                    250
+                    ZOOM_DEBOUNCE_MS
                 );
             }
         };
@@ -510,7 +518,7 @@ export function RelationshipTimelinePage() {
                                 aria-labelledby="relationship-timeline-top-users"
                                 className="w-full"
                                 min={1}
-                                max={10}
+                                max={MAX_TOP_COUNT}
                                 step={1}
                                 value={[topCount]}
                                 onValueChange={(value) =>
@@ -616,7 +624,7 @@ export function RelationshipTimelinePage() {
                     aria-labelledby="relationship-timeline-granularity"
                     className="w-28"
                     min={0}
-                    max={100}
+                    max={MAX_SCALE}
                     step={1}
                     value={[scale]}
                     onValueChange={(value) =>

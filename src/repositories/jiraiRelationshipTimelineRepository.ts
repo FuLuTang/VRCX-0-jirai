@@ -1,6 +1,8 @@
-import { invoke } from '@tauri-apps/api/core';
-
-import type { FeedRowOutput } from '@/platform/tauri/bindings';
+import {
+    commands,
+    type FeedCursorInput,
+    type FeedRowOutput
+} from '@/platform/tauri/bindings';
 import { DAY_MS } from '@/shared/constants/time';
 
 const PAGE_SIZE = 1000;
@@ -8,7 +10,8 @@ const PAGE_SIZE = 1000;
 export async function timelineBounds(
     userId: string
 ): Promise<[string | null, string | null]> {
-    return invoke('app__relationship_timeline_bounds', { userId });
+    const [first, last] = await commands.appRelationshipTimelineBounds(userId);
+    return [first ?? null, last ?? null];
 }
 
 export async function timelineRange(
@@ -18,22 +21,18 @@ export async function timelineRange(
     signal?: AbortSignal
 ): Promise<FeedRowOutput[]> {
     const rows: FeedRowOutput[] = [];
-    let cursor: {
-        createdAt: string;
-        rowId: number;
-        sourceRank: number;
-    } | null = null;
+    let cursor: FeedCursorInput | null = null;
+    const from = new Date(fromDay * DAY_MS).toISOString();
+    const to = new Date(toDay * DAY_MS).toISOString();
     while (true) {
-        const page: FeedRowOutput[] = await invoke(
-            'app__relationship_timeline_range',
-            {
+        const page: FeedRowOutput[] =
+            await commands.appRelationshipTimelineRange(
                 userId,
-                from: new Date(fromDay * DAY_MS).toISOString(),
-                to: new Date(toDay * DAY_MS).toISOString(),
-                limit: PAGE_SIZE,
+                from,
+                to,
+                PAGE_SIZE,
                 cursor
-            }
-        );
+            );
         signal?.throwIfAborted();
         rows.push(...page);
         if (page.length < PAGE_SIZE) return rows;
