@@ -4,7 +4,6 @@
         "trayIcon": null
     },
     "bundle": {
-        "targets": ["appimage", "deb", "rpm"],
-        "createUpdaterArtifacts": true
+        "targets": ["appimage", "deb", "rpm"]
     }
 }

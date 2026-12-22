@@ -68,31 +68,18 @@
             "icons/icon.ico"
         ],
         "windows": {
-            "digestAlgorithm": "sha256",
-            "certificateThumbprint": "CF3C4BD75C0B82455ABEBFF09A2127FA92F6C140",
-            "timestampUrl": "http://time.certum.pl",
             "nsis": {
                 "installerIcon": "icons/icon.ico",
                 "displayLanguageSelector": false,
                 "installMode": "currentUser"
             }
         },
-        "createUpdaterArtifacts": true
+        "createUpdaterArtifacts": false
     },
     "plugins": {
         "deep-link": {
             "desktop": {
                 "schemes": ["vrcx-0"]
-            }
-        },
-        "updater": {
-            "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDkwRkJFMjMxQzQzOTU2NzIKUldSeVZqbkVNZUw3a09ha283Mjlmdlk2d2JIZDJqWDR2cnpFMWVYRldPM3d6U0pEN2VVSW9sNDMK",
-            "endpoints": [
-                "https://github.com/FuLuTang/VRCX-0-jirai/releases/latest/download/latest_linux_and_macos.json",
-                "https://github.com/FuLuTang/VRCX-0-jirai/releases/latest/download/latest_windows.json"
-            ],
-            "windows": {
-                "installMode": "passive"
             }
         }
     }
