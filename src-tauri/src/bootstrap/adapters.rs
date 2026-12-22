@@ -390,11 +390,14 @@ pub(super) fn start_host_services(app: &tauri::AppHandle, state: &AppState) {
     state.runtime_host().start_desktop_services();
 }
 
+// JIRAI 改用 JiraiUpdaterPort，保留上游实现便于合并。
+#[allow(dead_code)]
 #[derive(Clone)]
 pub struct TauriUpdaterPort {
     app_handle: tauri::AppHandle,
 }
 
+#[allow(dead_code)]
 impl TauriUpdaterPort {
     pub fn new(app_handle: tauri::AppHandle) -> Self {
         match update_cache_dir(&app_handle) {
