@@ -5,7 +5,10 @@ import { useTranslation } from 'react-i18next';
 import { useKnownUserFacts } from '@/lib/useKnownUser';
 import { openUserDialog } from '@/services/dialogService';
 import { refreshTrackedNames } from '@/services/jiraiTrackedNames';
-import { isCurrentFriend } from '@/services/jiraiTrackedNonfriendsCoordinator';
+import {
+    isCurrentFriend,
+    useActiveTrackedEntries
+} from '@/state/jiraiTrackedVisibility';
 import { useModalStore } from '@/state/modalStore';
 import { useRuntimeStore } from '@/state/runtimeStore';
 import { useTrackedNonfriendsStore } from '@/state/trackedNonfriendsStore';
@@ -25,7 +28,7 @@ export function TrackedNonfriendsSidebar({
     const currentUserId = useTrackedNonfriendsStore(
         (state) => state.currentUserId
     );
-    const entries = useTrackedNonfriendsStore((state) => state.entries);
+    const entries = useActiveTrackedEntries();
     const loadStatus = useTrackedNonfriendsStore((state) => state.loadStatus);
     const error = useTrackedNonfriendsStore((state) => state.error);
     const load = useTrackedNonfriendsStore((state) => state.load);

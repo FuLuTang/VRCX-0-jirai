@@ -39,9 +39,20 @@ vi.mock('@/state/trackedNonfriendsStore', () => ({
         select(mocks.tracked)
 }));
 vi.mock('@/services/dialogService', () => ({ openUserDialog: mocks.open }));
-vi.mock('@/services/jiraiTrackedNonfriendsCoordinator', () => ({
-    isCurrentFriend: vi.fn(() => false)
-}));
+it('hides friends and restores them without re-adding', () => {
+    useFriendRosterStore.setState({
+        currentUserId: 'owner',
+        loadStatus: 'ready',
+        friendsById: { usr_test: { id: 'usr_test' } } as never
+    });
+    render(<TrackedNonfriendsSidebar />);
+    expect(screen.queryByText('Test user')).toBeNull();
+    expect(screen.getByRole('status').textContent).toContain('"count":0');
+    act(() => useFriendRosterStore.setState({ friendsById: {} }));
+    expect(screen.getByRole('status').textContent).toContain('"count":1');
+    expect(screen.getByText('Test user')).toBeTruthy();
+    expect(mocks.tracked.remove).not.toHaveBeenCalled();
+});
 vi.mock('@/services/jiraiTrackedNames', () => ({
     refreshTrackedNames: vi.fn()
 }));

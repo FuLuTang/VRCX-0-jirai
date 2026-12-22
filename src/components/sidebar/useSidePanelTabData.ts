@@ -9,6 +9,7 @@ import {
 } from '@/shared/utils/sidebarTabLayout';
 import { useFavoriteStore } from '@/state/favoriteStore';
 import { useFriendRosterStore } from '@/state/friendRosterStore';
+import { useActiveTrackedEntries } from '@/state/jiraiTrackedVisibility';
 import { useRuntimeStore } from '@/state/runtimeStore';
 import { useSidebarTabStore } from '@/state/sidebarTabStore';
 import { useTrackedNonfriendsStore } from '@/state/trackedNonfriendsStore';
@@ -55,7 +56,7 @@ export function useSidePanelTabData({
     const trackedAccountId = useTrackedNonfriendsStore(
         (state) => state.currentUserId
     );
-    const trackedEntries = useTrackedNonfriendsStore((state) => state.entries);
+    const trackedEntries = useActiveTrackedEntries();
     const trackedCount =
         trackedAccountId === currentUserId && currentUserId
             ? trackedEntries.length

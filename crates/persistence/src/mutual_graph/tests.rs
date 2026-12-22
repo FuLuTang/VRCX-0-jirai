@@ -448,6 +448,35 @@ fn snapshot_includes_legacy_relationship_edges_for_the_requested_owner_only() {
 }
 
 #[test]
+fn tracked_users_hide_during_friendship_and_return_afterwards() {
+    let dir = TestDir::new("tracked-friendship");
+    let db = DatabaseService::new(&dir.path.join("VRCX-0.sqlite3")).unwrap();
+
+    mutual_graph_tracked_user_set(
+        &db,
+        "usr_owner".into(),
+        "usr_tracked".into(),
+        "Tracked user".into(),
+        true,
+    )
+    .unwrap();
+    let prefix = normalize_user_table_prefix("usr_owner").unwrap();
+    let tracked = || mutual_graph_extras_get(&db, "usr_owner".into()).unwrap().tracked_users;
+    db.execute_non_query(
+        &format!("INSERT INTO {prefix}_friend_log_current (user_id) VALUES ('usr_tracked')"),
+        &Default::default(),
+    )
+    .unwrap();
+    assert!(tracked().is_empty());
+    db.execute_non_query(
+        &format!("DELETE FROM {prefix}_friend_log_current WHERE user_id = 'usr_tracked'"),
+        &Default::default(),
+    )
+    .unwrap();
+    assert_eq!(tracked()[0].display_name, "Tracked user");
+}
+
+#[test]
 fn tracked_users_and_manual_links_are_owner_scoped_and_do_not_change_legacy_edges() {
     let dir = TestDir::new("extras-owner-scope");
     let db = DatabaseService::new(&dir.path.join("VRCX-0.sqlite3")).unwrap();

@@ -23,7 +23,34 @@ const entries = [
     }
 ];
 
+import { useFriendRosterStore } from '@/state/friendRosterStore';
 describe('tracked nonfriend refresh executor', () => {
+    it('rechecks friendships after waiting', async () => {
+        const roster = useFriendRosterStore.getState();
+        const getUserProfile = vi.fn();
+        try {
+            const run = createTrackedNonfriendsRefreshExecutor({
+                getEntries: () => entries,
+                load: vi.fn(),
+                isAccountCurrent: () => true,
+                isTracked: () => true,
+                updateName: vi.fn(),
+                getUserProfile,
+                wait: async () => {
+                    useFriendRosterStore.setState({
+                        currentUserId: context.accountId,
+                        loadStatus: 'ready',
+                        friendsById: { usr_first: {}, usr_second: {} } as never
+                    });
+                }
+            });
+            await run(context);
+            expect(getUserProfile).not.toHaveBeenCalled();
+            expect(await run(context)).toMatchObject({ status: 'skipped' });
+        } finally {
+            useFriendRosterStore.setState(roster, true);
+        }
+    });
     it('rate limits requests and skips entries removed during the run', async () => {
         const tracked = new Set(entries.map((entry) => entry.userId));
         const getUserProfile = vi.fn(

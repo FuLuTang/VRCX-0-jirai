@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { isUserId } from '@/shared/constants/vrchatIds';
+import { isCurrentFriend } from '@/state/jiraiTrackedVisibility';
 
 export function resolveDisplayNameCandidate(
     value: unknown,
@@ -65,7 +66,7 @@ export async function resolveMutualHistoryNames(
     for (const row of game) add(row.userId, row.displayName, row.lastSeen);
     const wanted = new Set(remaining);
     for (const row of tracked)
-        if (wanted.has(row.userId))
+        if (wanted.has(row.userId) && !isCurrentFriend(owner, row.userId))
             add(row.userId, row.displayName, row.addedAt);
     // History queries are bounded and sequential to avoid flooding the local database.
     for (const id of remaining.filter((userId) => !candidates[userId])) {
