@@ -11,7 +11,7 @@ export interface ReleaseVersionInfo {
     displayVersion: string;
 }
 
-const MAX_MAJOR_VERSION = 99;
+const MAX_MAJOR_VERSION = 9999;
 const MAX_MINOR_VERSION = 999;
 const MAX_PATCH_VERSION = 999;
 const MAX_BETA_VERSION = 999999;

@@ -194,9 +194,9 @@ jobs:
                       exit 1
                   fi
 
-                  appimage_path="$bundle_dir/appimage/VRCX-0_${{ needs.prepare.outputs.build_version }}_linux_x86_64.AppImage"
-                  deb_path="$bundle_dir/deb/VRCX-0_${{ needs.prepare.outputs.build_version }}_linux_x86_64.deb"
-                  rpm_path="$bundle_dir/rpm/VRCX-0_${{ needs.prepare.outputs.build_version }}_linux_x86_64.rpm"
+                  appimage_path="$bundle_dir/appimage/VRCX-0-jirai_${{ needs.prepare.outputs.build_version }}_linux_x86_64.AppImage"
+                  deb_path="$bundle_dir/deb/VRCX-0-jirai_${{ needs.prepare.outputs.build_version }}_linux_x86_64.deb"
+                  rpm_path="$bundle_dir/rpm/VRCX-0-jirai_${{ needs.prepare.outputs.build_version }}_linux_x86_64.rpm"
 
                   rename_asset "$appimage_source" "$appimage_path"
                   rename_asset "$deb_source" "$deb_path"
@@ -211,7 +211,7 @@ jobs:
                       echo "No macOS DMG found in $dmg_dir" >&2
                       exit 1
                   fi
-                  renamed_dmg="$dmg_dir/VRCX-0_${{ needs.prepare.outputs.build_version }}_${{ matrix.dmg_asset_arch }}.dmg"
+                  renamed_dmg="$dmg_dir/VRCX-0-jirai_${{ needs.prepare.outputs.build_version }}_${{ matrix.dmg_asset_arch }}.dmg"
                   if [[ "$dmg_path" != "$renamed_dmg" ]]; then
                       if [[ -e "$renamed_dmg" ]]; then
                           echo "Target macOS DMG already exists: $renamed_dmg" >&2
@@ -229,7 +229,7 @@ jobs:
                       echo "Missing Windows NSIS installer: $installer" >&2
                       exit 1
                   fi
-                  renamed="$bundle_dir/nsis/VRCX-0_${{ needs.prepare.outputs.build_version }}_windows_x86_64_setup.exe"
+                  renamed="$bundle_dir/nsis/VRCX-0-jirai_${{ needs.prepare.outputs.build_version }}_windows_x86_64_setup.exe"
                   if [[ "$installer" != "$renamed" ]]; then
                       if [[ -e "$renamed" ]]; then
                           echo "Target Windows release asset already exists: $renamed" >&2

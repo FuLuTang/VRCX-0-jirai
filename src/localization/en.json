@@ -4731,6 +4731,7 @@
         },
         "about": {
             "tagline": "Faster. Better. Works with AI.",
+            "based_on_upstream": "Based on upstream VRCX-0 {{version}}",
             "contributors": "Contributors",
             "contributors_error": "Couldn't load the contributor list.",
             "thanks": "Every translation, test, bug report, and idea comes from the community. Thank you.",

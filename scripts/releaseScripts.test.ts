@@ -167,25 +167,38 @@ describe('recorder release version', () => {
 
 describe('prepare-release-version', () => {
     it('builds stable and beta metadata without changing manifests', () => {
-        expect(buildReleaseMeta('v2.31.4-beta.2')).toEqual({
-            base_version: '2.31.4',
-            build_version: '2.31.4-beta.2',
+        expect(buildReleaseMeta('v2026.12.24-beta.2')).toEqual({
+            base_version: '2026.12.24',
+            build_version: '2026.12.24-beta.2',
             channel: 'beta',
             prerelease: 'true',
             beta_number: '2',
-            display_version: '2.31.4-beta.2',
-            tag: 'v2.31.4-beta.2'
+            display_version: '2026.12.24-beta.2',
+            tag: 'v2026.12.24-beta.2'
         });
-        expect(buildReleaseMeta('2.31.4')).toMatchObject({
+        expect(buildReleaseMeta('2026.1.1')).toMatchObject({
             channel: 'stable',
             prerelease: 'false',
             beta_number: ''
         });
-        expect(() => buildReleaseMeta('2.31.4-preview.2')).toThrow(
-            'Invalid release version: 2.31.4-preview.2'
+        expect(() => buildReleaseMeta('2026.12.24-preview.2')).toThrow(
+            'Invalid release version: 2026.12.24-preview.2'
         );
-        expect(() => buildReleaseMeta('2.031.4')).toThrow(
-            'Invalid release version: 2.031.4'
+        expect(() => buildReleaseMeta('2026.01.4')).toThrow(
+            'Invalid release version: 2026.01.4'
+        );
+    });
+
+    it.each([
+        '2026.0.1',
+        '2026.13.1',
+        '2026.1.0',
+        '2026.1.32',
+        '2026.1.01',
+        '2026.1.1-beta.0'
+    ])('rejects invalid date release %s', (version) => {
+        expect(() => buildReleaseMeta(version)).toThrow(
+            'Invalid release version'
         );
     });
 
@@ -195,7 +208,7 @@ describe('prepare-release-version', () => {
             [
                 path.join(import.meta.dirname, 'prepare-release-version.ts'),
                 '--version',
-                'v2.31.4-beta.2',
+                'v2026.12.24-beta.2',
                 '--dry-run'
             ],
             { encoding: 'utf8', env: releaseScriptEnvironment() }
@@ -204,13 +217,13 @@ describe('prepare-release-version', () => {
         expect(result.status).toBe(0);
         expect(result.stderr).toBe('');
         expect(result.stdout.trim().split(/\r?\n/)).toEqual([
-            'base_version=2.31.4',
-            'build_version=2.31.4-beta.2',
+            'base_version=2026.12.24',
+            'build_version=2026.12.24-beta.2',
             'channel=beta',
             'prerelease=true',
             'beta_number=2',
-            'display_version=2.31.4-beta.2',
-            'tag=v2.31.4-beta.2'
+            'display_version=2026.12.24-beta.2',
+            'tag=v2026.12.24-beta.2'
         ]);
     });
 });
