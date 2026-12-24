@@ -480,7 +480,9 @@ fn normalize_date_release_accepts_jirai_and_legacy_installers() {
         "VRCX-0-jirai_2026.12.24_windows_x86_64_setup.exe",
         "VRCX-0-jirai_2026.12.2_windows_x86_64_setup.exe.sig",
     ] {
-        assert!(!AppUpdateCatalogAsset::matches_windows_installer(name, version));
+        assert!(!AppUpdateCatalogAsset::matches_windows_installer(
+            name, version
+        ));
     }
 }
 
