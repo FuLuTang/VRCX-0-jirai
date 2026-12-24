@@ -467,6 +467,26 @@ fn parse_preview_build_timestamp_requires_preview_label() {
 }
 
 #[test]
+fn normalize_date_release_accepts_jirai_and_legacy_installers() {
+    for prefix in ["VRCX-0-jirai", "VRCX-0"] {
+        let name = format!("{prefix}_2026.12.2_windows_x86_64_setup.exe");
+        let url = format!("https://example.test/{name}");
+        let entry = release("v2026.12.2", false, vec![asset(&name, "uploaded", &url)]);
+        assert!(normalize_release(&entry, Some("windows-x86_64-stable"), true).is_some());
+    }
+    let version = "2026.12.2";
+    for name in [
+        "Other_2026.12.2_windows_x86_64_setup.exe",
+        "VRCX-0-jirai_2026.12.24_windows_x86_64_setup.exe",
+        "VRCX-0-jirai_2026.12.2_windows_x86_64_setup.exe.sig",
+    ] {
+        assert!(!AppUpdateCatalogAsset::matches_windows_installer(
+            name, version
+        ));
+    }
+}
+
+#[test]
 fn normalize_release_requires_matching_installer_asset_when_required() {
     let release = release(
         "v1.2.3",

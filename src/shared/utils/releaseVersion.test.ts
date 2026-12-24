@@ -39,13 +39,16 @@ describe('releaseVersion utilities', () => {
             canonicalVersion: '1.1.0-beta.12',
             displayVersion: '1.1.0-beta.12'
         });
+        expect(parseReleaseVersion('v2026.12.24')?.canonicalVersion).toBe(
+            '2026.12.24'
+        );
         expect(formatReleaseDisplayVersion('1.0.0')).toBe('1.0.0');
         expect(formatReleaseDisplayVersion('1.1.0-beta.12')).toBe(
             '1.1.0-beta.12'
         );
     });
 
-    it('rejects unsupported prereleases, old date versions, and malformed values', () => {
+    it('rejects unsupported prereleases and malformed values', () => {
         expect(parseReleaseVersion('v1.1.0-beta.0')).toBeNull();
         expect(parseReleaseVersion('v1.1.0-beta.1000000')).toBeNull();
         expect(parseReleaseVersion('v1.1.0-alpha.1')).toBeNull();
@@ -54,7 +57,7 @@ describe('releaseVersion utilities', () => {
         expect(parseReleaseVersion('v1.1.01')).toBeNull();
         expect(parseReleaseVersion('v1')).toBeNull();
         expect(parseReleaseVersion('v1.1')).toBeNull();
-        expect(parseReleaseVersion('v2026.4.0')).toBeNull();
+        expect(parseReleaseVersion('v10000.4.1')).toBeNull();
         expect(parseReleaseVersion('v2026.04')).toBeNull();
         expect(parseReleaseVersion('nightly')).toBeNull();
         expect(formatReleaseDisplayVersion('nightly')).toBe('nightly');

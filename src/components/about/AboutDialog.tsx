@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/lib/utils';
 import { openExternalLink } from '@/services/entityMediaService';
+import { UPSTREAM_VRCX_VERSION } from '@/shared/constants/jirai';
 import { links } from '@/shared/constants/link';
 import { formatReleaseDisplayVersion } from '@/shared/utils/releaseVersion';
 import { useRuntimeStore } from '@/state/runtimeStore';
@@ -239,6 +240,11 @@ export function AboutVrcxDialog({
                             </>
                         ) : null}
                     </div>
+                    <p className="text-muted-foreground text-xs">
+                        {t('view.about.based_on_upstream', {
+                            version: UPSTREAM_VRCX_VERSION
+                        })}
+                    </p>
                 </div>
 
                 <section className="mt-5 flex flex-col items-center gap-3.5 text-center">

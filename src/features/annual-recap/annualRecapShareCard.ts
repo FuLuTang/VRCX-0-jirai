@@ -264,7 +264,7 @@ function drawWorlds(
 function drawMark(context: Context, font: Font, content: ShareCardContent) {
     const size = 36;
     const y = SHARE_CARD_HEIGHT - 60;
-    const label = 'VRCX-0';
+    const label = 'VRCX-0-jirai';
     const labelFont = font(800, 23);
     let x = PADDING;
     if (content.mark) {

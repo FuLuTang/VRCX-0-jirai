@@ -5,6 +5,7 @@ use async_trait::async_trait;
 use semver::Version;
 use tempfile::TempDir;
 use tokio::io::AsyncWriteExt;
+use vrcx_0_application::profile::AppUpdateCatalogAsset;
 use vrcx_0_application_core::{
     Error, Result, UpdaterCheckRequest, UpdaterDownloadOutcome, UpdaterDownloadProgress,
     UpdaterInstallHandle, UpdaterMetadata, UpdaterPort, UpdaterProgressCallback,
@@ -30,14 +31,14 @@ fn metadata(request: &UpdaterCheckRequest) -> Result<UpdaterMetadata> {
     let current = Version::parse(&request.current_version).map_err(|_| invalid())?;
     let version = Version::parse(&request.expected_version).map_err(|_| invalid())?;
     let url = reqwest::Url::parse(&request.manifest_url).map_err(|_| invalid())?;
-    let suffix = format!("/VRCX-0_{version}_windows_x86_64_setup.exe");
+    let name = url.path().rsplit('/').next().ok_or_else(invalid)?;
     if !cfg!(all(windows, target_arch = "x86_64"))
         || request.target != "windows-x86_64-stable"
         || (!request.allow_downgrades && version <= current)
         || url.scheme() != "https"
         || url.host_str() != Some("github.com")
         || !url.path().contains("/releases/download/")
-        || !url.path().ends_with(&suffix)
+        || !AppUpdateCatalogAsset::matches_windows_installer(name, &request.expected_version)
     {
         return Err(invalid());
     }

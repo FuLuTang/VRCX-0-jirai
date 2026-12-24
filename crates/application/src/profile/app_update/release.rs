@@ -10,7 +10,7 @@ use super::{
 
 const PREVIEW_LABELS: [&str; 2] = ["preview", "test"];
 pub(super) const TOKYO_UTC_OFFSET_SECONDS: i32 = 9 * 3600;
-const MAX_MAJOR_VERSION: u32 = 99;
+const MAX_MAJOR_VERSION: u32 = 9999;
 const MAX_MINOR_VERSION: u32 = 999;
 const MAX_PATCH_VERSION: u32 = 999;
 const MAX_BETA_VERSION: u64 = 999_999;
@@ -146,6 +146,14 @@ pub(super) fn is_stable_release_newer_than_preview_build(
         .unwrap_or(false)
 }
 
+impl AppUpdateCatalogAsset {
+    pub fn matches_windows_installer(name: &str, version: &str) -> bool {
+        (name.starts_with("VRCX-0-jirai_") || name.starts_with("VRCX-0_"))
+            && name.ends_with("_windows_x86_64_setup.exe")
+            && name.split('_').any(|part| part == version)
+    }
+}
+
 fn resolve_installer_asset<'a>(
     assets: &'a [AppUpdateCatalogAsset],
     target: &str,
@@ -154,10 +162,12 @@ fn resolve_installer_asset<'a>(
     if target != "windows-x86_64-stable" {
         return None;
     }
-    let name = format!("VRCX-0_{version}_windows_x86_64_setup.exe");
     assets.iter().find(|asset| {
         asset.state.as_deref() == Some("uploaded")
-            && asset.name.as_deref() == Some(name.as_str())
+            && asset
+                .name
+                .as_deref()
+                .is_some_and(|name| AppUpdateCatalogAsset::matches_windows_installer(name, version))
             && asset
                 .browser_download_url
                 .as_deref()
