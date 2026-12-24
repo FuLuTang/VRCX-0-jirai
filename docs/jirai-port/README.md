@@ -41,6 +41,10 @@
 
 只在 [Map1en/VRCX-0](https://github.com/Map1en/VRCX-0) 打 tag 时合并：正式版合 tag 本身，测试版合 `<tag>^`。依赖版本也跟上游。地雷版代码尽量放在 `jirai*` 开头的独立文件里，少改上游文件。
 
+版本号用发版日期，如 `2026.12.24`（月、日不补零），写在 `src-tauri/tauri.conf.json` 和 `src-tauri/Cargo.toml`。合并上游时这两处保留我们的日期，并把 `src/shared/constants/jirai.ts` 里的上游版本改成刚合并的 tag，「关于」页会显示它。数据库版本号仍跟上游。
+
+发版：在 Actions 里手动运行 Release，生成的是草稿，检查后再发布。安装包名为 `VRCX-0-jirai_<版本>_windows_x86_64_setup.exe`。
+
 ## 待办
 
 - [ ] 关系推荐算法直接返回中文。改成返回原因和参数，由界面按语言显示。
