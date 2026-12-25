@@ -1,7 +1,6 @@
 import {
     BellIcon,
     CompassIcon,
-    FoldHorizontalIcon,
     HistoryIcon,
     KeyboardIcon,
     PanelRightIcon,
@@ -9,8 +8,7 @@ import {
     PinIcon,
     SearchIcon,
     ShuffleIcon,
-    SparklesIcon,
-    UnfoldHorizontalIcon
+    SparklesIcon
 } from 'lucide-react';
 import {
     type ComponentProps,
@@ -22,6 +20,10 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
 
+import {
+    EnterQqModeIcon,
+    ExitQqModeIcon
+} from '@/components/icons/JiraiQqModeIcons';
 import { KeyboardShortcut } from '@/components/keyboard/KeyboardShortcut';
 import { useShortcutHandler } from '@/components/keyboard/shortcutDispatcher';
 import { ShortcutHintPanel } from '@/components/keyboard/ShortcutHintPanel';
@@ -346,8 +348,8 @@ export function useTitleBarActions(
     ) : null;
 
     const SidebarWindowModeIcon = sidebarWindowMode
-        ? UnfoldHorizontalIcon
-        : FoldHorizontalIcon;
+        ? ExitQqModeIcon
+        : EnterQqModeIcon;
     const sidebarWindowModeButton = (
         <StatusBarHoverCard
             icon={<SidebarWindowModeIcon />}
