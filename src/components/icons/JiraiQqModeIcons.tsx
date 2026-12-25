@@ -27,7 +27,12 @@ function ScreenIcon({ children, ...props }: IconProps) {
 export function EnterQqModeIcon(props: IconProps) {
     return (
         <ScreenIcon {...props}>
-            <rect x="5" y="6" width="4" height="9" rx="1" />
+            <path
+                fill="currentColor"
+                fillRule="evenodd"
+                stroke="none"
+                d="M3 4h4a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z M3.75 6h3v1.5h-3Z M3.75 9h3v1.5h-3Z M3.75 12h3v1.5h-3Z"
+            />
         </ScreenIcon>
     );
 }
