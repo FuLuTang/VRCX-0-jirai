@@ -80,6 +80,120 @@ describe('groupBioHistoryRows', () => {
 });
 
 describe('buildInlineBioDiff', () => {
+    it('keeps mixed-script words intact and preserves spaces and CRLF', () => {
+        expect(
+            buildInlineBioDiff('abc1中文  😀\r\n', 'abc2中文  😀\r\n')
+        ).toEqual([
+            { type: 'remove', text: 'abc1' },
+            { type: 'add', text: 'abc2' },
+            { type: 'equal', text: '中文  😀\r\n' }
+        ]);
+    });
+
+    it('keeps meaningful shared text between two changes in a similar line', () => {
+        expect(buildInlineBioDiff('旧共同内容甲', '新共同内容乙')).toEqual([
+            { type: 'remove', text: '旧' },
+            { type: 'add', text: '新' },
+            { type: 'equal', text: '共同内容' },
+            { type: 'remove', text: '甲' },
+            { type: 'add', text: '乙' }
+        ]);
+    });
+
+    it('keeps punctuation separate from Latin words when diffing', () => {
+        expect(
+            buildInlineBioDiff('喜欢cosplay，喜欢被踩', '喜欢cosplay')
+        ).toEqual([
+            { type: 'equal', text: '喜欢cosplay' },
+            { type: 'remove', text: '，喜欢被踩' }
+        ]);
+        expect(
+            buildInlineBioDiff('kiger、コスプレが', 'kiger、cosplayが')
+        ).toEqual([
+            { type: 'equal', text: 'kiger、' },
+            { type: 'remove', text: 'コスプレ' },
+            { type: 'add', text: 'cosplay' },
+            { type: 'equal', text: 'が' }
+        ]);
+    });
+
+    it('does not preserve isolated matching characters in a large rewrite', () => {
+        const oldBio =
+            '我喜欢分享生活，也记录受伤之后的恢复过程，还会分享日常的点滴与感受。';
+        expect(buildInlineBioDiff(oldBio, '享受贴贴')).toEqual([
+            { type: 'remove', text: oldBio },
+            { type: 'add', text: '享受贴贴' }
+        ]);
+    });
+
+    it('cleans matching line breaks when every line is rewritten', () => {
+        const oldBio = '夜空に星が輝く\n君の声を探して\n遠い夢を見ている';
+        const newBio = '窗外微风轻轻吹\n我在这里等你\n今天也要开心呀';
+        expect(buildInlineBioDiff(oldBio, newBio)).toEqual([
+            { type: 'remove', text: oldBio },
+            { type: 'add', text: newBio }
+        ]);
+    });
+
+    it('preserves unchanged lines when only the middle line changes', () => {
+        expect(
+            buildInlineBioDiff(
+                '第一行保持不变\n第二行保持不变\n旧第三行内容不同\n第四行保持不变\n第五行保持不变',
+                '第一行保持不变\n第二行保持不变\n新第三行内容不同\n第四行保持不变\n第五行保持不变'
+            )
+        ).toEqual([
+            { type: 'equal', text: '第一行保持不变\n第二行保持不变\n' },
+            { type: 'remove', text: '旧' },
+            { type: 'add', text: '新' },
+            {
+                type: 'equal',
+                text: '第三行内容不同\n第四行保持不变\n第五行保持不变'
+            }
+        ]);
+    });
+
+    it('moves inserted text away from a matching character at a word boundary', () => {
+        expect(
+            buildInlineBioDiff(
+                '…熟悉以后\n·\n我在人间捡故事\n·\n清醒真是…',
+                '…熟悉以后\n·\n如果你也睡不着听我的歌单\n·\n我在人间捡故事\n·\n清醒真是…'
+            )
+        ).toEqual([
+            { type: 'equal', text: '…熟悉以后\n·\n' },
+            { type: 'add', text: '如果你也睡不着听我的歌单\n·\n' },
+            { type: 'equal', text: '我在人间捡故事\n·\n清醒真是…' }
+        ]);
+    });
+
+    it('cleans whitespace and short common words in a full English rewrite', () => {
+        const oldBio =
+            'Imaginary is the boundary of what we can achieve. Be ambitious.';
+        const newBio = 'May the future be driven by curiosity.';
+        expect(buildInlineBioDiff(oldBio, newBio)).toEqual([
+            { type: 'remove', text: oldBio },
+            { type: 'add', text: newBio }
+        ]);
+    });
+
+    it('cleans scattered punctuation matches in a full rewrite', () => {
+        const oldBio =
+            'VRCTI - 16人格：ISDU\n多行说明与故事。\n只需呆在你身边一起就能感到安心。\n男娘绕道。人太多会走。';
+        const newBio = '怎么这样。该休息一下了？';
+        expect(buildInlineBioDiff(oldBio, newBio)).toEqual([
+            { type: 'remove', text: oldBio },
+            { type: 'add', text: newBio }
+        ]);
+    });
+
+    it('keeps unchanged English context around a single word replacement', () => {
+        expect(buildInlineBioDiff('I like cats.', 'I like dogs.')).toEqual([
+            { type: 'equal', text: 'I like ' },
+            { type: 'remove', text: 'cats' },
+            { type: 'add', text: 'dogs' },
+            { type: 'equal', text: '.' }
+        ]);
+    });
+
     it('highlights changed CJK text inline while preserving surrounding text', () => {
         expect(
             buildInlineBioDiff(
