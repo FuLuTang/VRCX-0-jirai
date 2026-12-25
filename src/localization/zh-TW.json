@@ -914,7 +914,7 @@
             "doNotDisturbTurnOff": "關閉勿擾",
             "gameIsolation": "隔離模式",
             "rebuildUi": "重新載入用戶介面",
-            "sidebarMode": "側邊欄模式",
+            "sidebarMode": "QQ模式",
             "disableTheme": "停用佈景主題",
             "exit": "退出",
             "realtimeReconnecting": "即時連線已中斷，正在重新連線"
@@ -1139,7 +1139,7 @@
         "keyboard_shortcuts": "鍵盤快捷鍵",
         "show_friends_sidebar": "顯示好友側邊欄",
         "hide_friends_sidebar": "隱藏好友側邊欄",
-        "enter_sidebar_mode": "側邊欄模式",
+        "enter_sidebar_mode": "QQ模式",
         "restore_full_window": "返回完整視窗",
         "title_bar_card": {
             "quick_search": "搜尋好友、模型、世界和群組，也能跳到頁面或開啟工具。貼上 VRChat 連結或 ID（usr_、wrld_ 等）可以直接開啟對應頁面，原本的「直接開啟」已合併到這裡。",
@@ -1150,7 +1150,7 @@
             "open_notification_history": "查看通知紀錄",
             "open_assistant": "開啟 AI 助手",
             "always_on_top": "讓 VRCX-0 視窗一直顯示在其他視窗上方。",
-            "sidebar_mode": "把視窗縮成只有好友欄的窄條，適合掛機時放在螢幕一側。",
+            "sidebar_mode": "把視窗縮成像 QQ 一樣的窄條，只顯示好友清單，適合掛機時放在螢幕一側。",
             "sidebar_mode_blocked": "有工作正在進行，完成後才能切換。"
         },
         "always_on_top": "視窗置頂",
@@ -1347,9 +1347,9 @@
         "settings": {
             "auto_hide": {
                 "label": "停駐在桌面邊緣時自動隱藏",
-                "description": "將側邊欄視窗拖到桌面頂端或兩側，移開滑鼠後自動隱藏，停留在邊緣即可展開。也可從系統匣開啟。",
+                "description": "在QQ模式下，將視窗拖到桌面頂端或兩側，移開滑鼠後自動隱藏，停留在邊緣即可展開。也可從系統匣開啟。",
                 "save_failed": "無法儲存自動隱藏設定。",
-                "paused": "視窗操作失敗，自動隱藏已暫停。請從系統匣重新開啟視窗，或重新進入側邊欄模式以重試。"
+                "paused": "視窗操作失敗，自動隱藏已暫停。請從系統匣重新開啟視窗，或重新進入QQ模式以重試。"
             },
             "display": "顯示",
             "sort": "排序",

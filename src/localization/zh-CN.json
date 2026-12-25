@@ -971,7 +971,7 @@
             "doNotDisturbTurnOff": "关闭勿扰",
             "gameIsolation": "隔离模式",
             "rebuildUi": "重载界面",
-            "sidebarMode": "侧边栏模式",
+            "sidebarMode": "QQ模式",
             "disableTheme": "禁用主题",
             "exit": "退出",
             "realtimeReconnecting": "实时连接已断开，正在重连"
@@ -1202,7 +1202,7 @@
         "keyboard_shortcuts": "键盘快捷键",
         "show_friends_sidebar": "显示好友侧栏",
         "hide_friends_sidebar": "隐藏好友侧栏",
-        "enter_sidebar_mode": "侧边栏模式",
+        "enter_sidebar_mode": "QQ模式",
         "restore_full_window": "返回完整窗口",
         "always_on_top": "窗口置顶",
         "zoom_in": "放大",
@@ -1243,7 +1243,7 @@
             "open_notification_history": "查看通知历史",
             "open_assistant": "打开 AI 助手",
             "always_on_top": "让 VRCX-0 窗口始终显示在其他窗口上方。",
-            "sidebar_mode": "把窗口缩成只有好友栏的窄条，适合挂机时放在屏幕一侧。",
+            "sidebar_mode": "把窗口缩成像 QQ 一样的窄条，只显示好友列表，适合挂机时放在屏幕一侧。",
             "sidebar_mode_blocked": "有任务正在进行，完成后才能切换。"
         }
     },
@@ -1415,9 +1415,9 @@
         "settings": {
             "auto_hide": {
                 "label": "停靠在桌面边缘时自动隐藏",
-                "description": "将侧边栏窗口拖到桌面顶部或两侧，移开鼠标自动隐藏，悬停边缘展开。也可从托盘唤回。",
+                "description": "在QQ模式下，将窗口拖到桌面顶部或两侧，移开鼠标自动隐藏，悬停边缘展开。也可从托盘唤回。",
                 "save_failed": "无法保存自动隐藏设置。",
-                "paused": "窗口操作失败，自动隐藏已暂停。从托盘重新打开窗口或重新进入侧边栏模式即可重试。"
+                "paused": "窗口操作失败，自动隐藏已暂停。从托盘重新打开窗口或重新进入QQ模式即可重试。"
             },
             "display": "显示",
             "sort": "排序",
