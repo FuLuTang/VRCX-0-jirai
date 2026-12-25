@@ -82,11 +82,19 @@
 
 # 旧版有、这版暂时没有
 
-自动跟随（旧版也没做完）、热门世界、快捷搜索里搜「最近遇到的人」和简介、多账号同时登录，这几项目前都不在地雷版里。
+- :footprints: **自动跟随**：旧版也没做完。
+- :busts_in_silhouette: **多账号同时登录**：目前只能切换账号。
 
 # 上游 VRCX-0 带来的能力
 
-上游 VRCX-0 的 AI 助手、活动时间线、年度回顾、Chatbox、侧边栏模式、MCP 等功能都原样保留，具体用法见 [VRCX-0 README](https://github.com/Map1en/VRCX-0#readme)。
+上游的功能都原样保留，具体用法见 [VRCX-0 README](https://github.com/Map1en/VRCX-0#readme)。比如：
+
+- :robot: **AI 助手**
+- :calendar: **活动时间线**
+- :gift: **年度回顾**
+- :speech_balloon: **Chatbox**
+- :arrow_left: **侧边栏模式**
+- :electric_plug: **MCP**
 
 # 从源码构建
 
