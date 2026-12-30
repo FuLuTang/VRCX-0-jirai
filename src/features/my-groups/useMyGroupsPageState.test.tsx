@@ -31,7 +31,7 @@ const runtimeState = vi.hoisted(() => ({
     },
     hostCapabilities: {
         registryPrefs: {
-            available: true,
+            state: 'available',
             reason: ''
         }
     }
@@ -84,7 +84,7 @@ describe('useMyGroupsPageState', () => {
         useMyGroupsRevisionStore.setState({ revision: 0 });
         runtimeState.auth.currentUserId = 'usr_self';
         runtimeState.gameState.isGameRunning = false;
-        runtimeState.hostCapabilities.registryPrefs.available = true;
+        runtimeState.hostCapabilities.registryPrefs.state = 'available';
         runtimeState.hostCapabilities.registryPrefs.reason = '';
         usePreferencesStore.getState().hydratePreferences({
             autoJoinGroupCertification: true
@@ -159,7 +159,7 @@ describe('useMyGroupsPageState', () => {
     });
 
     it('adopts the in-game order when registry capability finishes loading', async () => {
-        runtimeState.hostCapabilities.registryPrefs.available = false;
+        runtimeState.hostCapabilities.registryPrefs.state = 'unavailable';
         const { result, rerender } = renderHook(() => useMyGroupsPageState());
 
         await waitFor(() => {
@@ -167,7 +167,7 @@ describe('useMyGroupsPageState', () => {
         });
         expect(result.current.sort).toBe('alphabetical');
 
-        runtimeState.hostCapabilities.registryPrefs.available = true;
+        runtimeState.hostCapabilities.registryPrefs.state = 'available';
         rerender();
 
         await waitFor(() => {

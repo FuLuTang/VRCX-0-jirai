@@ -191,7 +191,6 @@ mod tests {
         database: AtomicBool,
         screenshots: AtomicBool,
         unreachable: AtomicBool,
-        observed_loss: tokio::sync::Notify,
         scan_requests: AtomicUsize,
         rescans: AtomicUsize,
     }
@@ -213,7 +212,6 @@ mod tests {
         fn screenshot_index(&self) -> ScreenshotIndex {
             self.scan_requests.fetch_add(1, Ordering::SeqCst);
             if self.unreachable.load(Ordering::SeqCst) {
-                self.observed_loss.notify_one();
                 ScreenshotIndex::Unreachable
             } else if self.screenshots.load(Ordering::SeqCst) {
                 ScreenshotIndex::Settled
@@ -232,6 +230,16 @@ mod tests {
             Duration::from_millis(5),
             Duration::from_millis(60),
         ))
+    }
+
+    async fn wait_for_index_check(readiness: &Readiness) {
+        tokio::time::timeout(Duration::from_secs(10), async {
+            while readiness.scan_requests.load(Ordering::SeqCst) == 0 {
+                tokio::time::sleep(Duration::from_millis(1)).await;
+            }
+        })
+        .await
+        .expect("screenshot index was never checked");
     }
 
     async fn build(
@@ -258,9 +266,8 @@ mod tests {
             let readiness = readiness.clone();
             tokio::spawn(async move { build(&preparation, "usr_a", &readiness, false).await })
         };
-        tokio::time::sleep(Duration::from_millis(40)).await;
+        wait_for_index_check(&readiness).await;
         assert!(!waiting.is_finished());
-        assert!(readiness.scan_requests.load(Ordering::SeqCst) > 0);
 
         readiness.screenshots.store(true, Ordering::SeqCst);
         assert_eq!(waiting.await.unwrap().unwrap(), "usr_a");
@@ -295,9 +302,7 @@ mod tests {
             let readiness = readiness.clone();
             tokio::spawn(async move { build(&preparation, "usr_a", &readiness, false).await })
         };
-        tokio::time::timeout(Duration::from_secs(5), readiness.observed_loss.notified())
-            .await
-            .expect("the preparation should observe the missing folder");
+        wait_for_index_check(&readiness).await;
         assert_eq!(readiness.rescans.load(Ordering::SeqCst), 0);
         readiness.unreachable.store(false, Ordering::SeqCst);
 
