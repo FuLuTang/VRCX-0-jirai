@@ -5936,6 +5936,12 @@ export type AssistantFavoriteMoveStatus =
     | 'alreadyInTarget'
     | 'notFavorited';
 
+export type AssistantHistoryTrimmedEvent = {
+    ownerUserId: OwnerId;
+    sessionId: string;
+    turnId: string;
+};
+
 export type AssistantRuntimeSelection = {
     endpointId: string | null;
     model: string | null;
@@ -6438,10 +6444,10 @@ export type CalendarListParams = {
     date?: string | null;
 };
 
+export type CapabilityState = 'available' | 'unavailable' | 'unsupported';
+
 export type CapabilityStatus = {
-    supported: boolean;
-    enabled: boolean;
-    available: boolean;
+    state: CapabilityState;
     reason?: string | null;
 };
 
@@ -8880,9 +8886,10 @@ export type LaunchProfileCheck =
 
 export type LeaveTarget = 'offline' | 'active';
 
+export type LegacyVrcxMigrationState = 'notFound' | 'available' | 'blocked';
+
 export type LegacyVrcxMigrationStatus = {
-    detected: boolean;
-    available: boolean;
+    state: LegacyVrcxMigrationState;
     version?: number | null;
     dbPath?: string | null;
     configPath?: string | null;
@@ -9680,7 +9687,7 @@ export type PresenceView =
           deadlineMs: number;
       }
     | { kind: 'active'; platform: string }
-    | { kind: 'offline' };
+    | { kind: 'offline'; sinceMs: number | null };
 
 export type PrintAutoCleanupEvent = {
     deleted: number;
@@ -9970,6 +9977,7 @@ export type QuickSearchQueryOutput = {
     status: QuickSearchQueryStatus;
     detail: string;
     friends: QuickSearchResult[];
+    notedUsers: QuickSearchResult[];
     ownAvatars: QuickSearchResult[];
     favoriteAvatars: QuickSearchResult[];
     ownWorlds: QuickSearchResult[];
@@ -10108,10 +10116,14 @@ export type RealtimeWsStatusPayload = {
     statusCode?: number | null;
 };
 
+export type RegistryBackupMaintenanceOutcome =
+    | { kind: 'idle' }
+    | { kind: 'backupCreated' }
+    | { kind: 'restorePromptDeferred' }
+    | { kind: 'restorePromptNeeded'; backupDate: string };
+
 export type RegistryBackupMaintenanceResult = {
-    autoBackupCreated: boolean;
-    restorePromptNeeded: boolean;
-    restorePromptBackupDate: string | null;
+    outcome: RegistryBackupMaintenanceOutcome;
     detail: string;
 };
 
@@ -10334,17 +10346,22 @@ export type ScreenshotBackfillReport = {
 };
 
 export type ScreenshotExportProgress = {
-    running: boolean;
-    finalizing: boolean;
+    status: ScreenshotExportStatus;
     totalFiles: number;
     writtenFiles: number;
     skippedFiles: number;
     totalBytes: number;
     writtenBytes: number;
-    cancelled: boolean;
     error: string | null;
     outputPath: string | null;
 };
+
+export type ScreenshotExportStatus =
+    | 'writing'
+    | 'finalizing'
+    | 'completed'
+    | 'cancelled'
+    | 'failed';
 
 export type ScreenshotExternalDirectory = {
     path: string;
@@ -10935,6 +10952,7 @@ export type UserGroupsOverviewGroup = {
     shortCode: string | null;
     iconUrl: string | null;
     memberCount: number | null;
+    privacy: string | null;
     permissions: string[];
 };
 

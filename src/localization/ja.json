@@ -124,6 +124,7 @@
     "assistant": {
         "title": "ソーシャル AI",
         "new_chat": "新しいチャット",
+        "history_trimmed": "チャットが長くなったため、以前に調べたデータの一部は省略されています。話題を変えるときは新しいチャットをおすすめします。",
         "session_group": {
             "pinned": "ピン留め",
             "today": "今日",
@@ -1313,6 +1314,7 @@
         "search_open_direct": "このリンク・ID を開く",
         "search_clipboard_detected": "クリップボードにリンクまたは ID があります。Enter で開く",
         "search_joined_groups": "参加したグループ",
+        "search_noted_users": "ノートのあるユーザー",
         "refresh_tooltip": "フレンドを更新",
         "refresh_available_in_seconds": "同期したばかりです。{count} 秒後にもう一度お試しください",
         "groups": "グループ",
@@ -2263,8 +2265,8 @@
                 "action_all_done": "すべて対応済み",
                 "action_all_done_description": "今対応が必要な通知はありません。",
                 "group": {
-                    "from_actor": "{name} から {count} 件",
-                    "from_people": "{name} ほか {count} 件",
+                    "people": "{name} ほか",
+                    "count": "{count} 件",
                     "expand": "すべて表示",
                     "collapse": "折りたたむ"
                 }
@@ -3950,7 +3952,7 @@
                     "database_cleanup": {
                         "auto_cleanup": "古いアバターデータを自動削除",
                         "auto_cleanup_description": "週に一回、起動時にチェックされます。",
-                        "auto_cleanup_off": "オフ",
+                        "auto_cleanup_off": "無期限",
                         "auto_cleanup_30": "30日",
                         "auto_cleanup_90": "90日",
                         "auto_cleanup_180": "6か月",
@@ -5039,7 +5041,6 @@
             "loading": {
                 "loading_activity": "アクティビティを読み込み中",
                 "loading_user_profile": "ユーザープロフィールを読み込み中",
-                "loading_languages": "言語を読み込み中",
                 "loading": "読み込み中"
             },
             "label": {
@@ -5178,8 +5179,13 @@
             },
             "account_standing": {
                 "status": "状態",
-                "issue_clear_days": "問題が解消されるまでの日数",
-                "sanctions": "処分",
+                "active_issues_other": "有効な問題 {count} 件",
+                "active_issues_note": "これらの問題は、消えるまでアカウントの状態に影響します。",
+                "restriction_other": "{count} 日間の制限 - アカウント",
+                "permanent_restriction": "無期限の制限 - アカウント",
+                "expired": "期限切れ",
+                "expires_at": "{date} まで",
+                "removed_in_days_other": "あと {count} 日でアカウントの状態から消えます",
                 "load_failed": "アカウントの状態を読み込めませんでした",
                 "raw_data": "生データ"
             },
@@ -6347,6 +6353,54 @@
             "upload": "画像をアップロード"
         },
         "screenshot_metadata": {
+            "backfill": {
+                "title": "その場にいたプレイヤーを補完",
+                "description": "プレイヤー一覧のない写真に、ローカルのゲーム履歴から一覧を書き込みます。",
+                "progress": "ステップ {current}/{total}",
+                "setup_title": "写真を選ぶ",
+                "setup_description": "撮影時刻でゲーム履歴と照らし合わせます。確定するまでファイルは変更しません。",
+                "folder": "フォルダー",
+                "browse": "参照…",
+                "main": "メインのスクリーンショットフォルダー",
+                "external": "外部フォルダー",
+                "subfolders": "サブフォルダーも含める",
+                "subfolders_hint": "このフォルダー内のフォルダーにある写真もチェックします。",
+                "cloud": "クラウドのフォルダーは処理がとても遅く、ファイルの見落としや途中での中断が起きることがあります。できればローカルのフォルダーを使ってください。",
+                "account": "撮影したアカウント",
+                "author": "撮影者の情報がない写真は、このアカウントで履歴を調べ、このアカウントが撮影したものとして記録します。",
+                "author_single": "撮影者の情報がない写真は、{name} が撮影したものとして記録します。",
+                "none": "使えるローカルアカウントがありません。",
+                "check": "写真をチェック",
+                "checking": "チェック中…",
+                "checking_label": "チェック済み",
+                "review_ready_other": "{count} 枚を補完できます",
+                "review_none": "補完できる写真はありません",
+                "review_checked_other": "{count} 枚をチェックしました。",
+                "skipped": "スキップ",
+                "noHistory": "その時刻のゲーム履歴がない",
+                "missingTime": "撮影時刻がわからない",
+                "hasPlayers": "プレイヤー一覧あり",
+                "unknownAuthor": "この PC にないアカウントで撮影",
+                "unsupported": "PNG 画像ではない",
+                "damaged": "メタデータが壊れているか読み取れない",
+                "historyHint": "撮影時に VRCX が起動していたか、元の VRCX の履歴を取り込んでいる場合にだけ履歴があります。",
+                "privacy": "元の PNG ファイルを書き換えます。ファイルを共有すると、プレイヤー情報も一緒に共有されます。",
+                "write_other": "{count} 枚を補完",
+                "writing_title": "補完中",
+                "writing_description": "1 枚ごとに処理が終わるとすぐ保存します。途中で止めても、補完済みの写真はそのまま残ります。",
+                "writing_label": "処理済み",
+                "stop": "停止",
+                "cancelling": "この写真の処理が終わったら停止します…",
+                "done_title_other": "{count} 枚を補完しました",
+                "done_none": "補完した写真はありません",
+                "done_description": "スクリーンショットライブラリは自動で更新されます。",
+                "failed": "補完できなかった",
+                "remaining": "停止したため未処理",
+                "back": "戻る",
+                "cancel": "キャンセル",
+                "close": "閉じる",
+                "inferred": "履歴から推定"
+            },
             "header": "スクリーンショット",
             "drag": "画像をここにドラッグ",
             "browse": "参照",
@@ -7051,7 +7105,6 @@
         },
         "tools": {
             "label": {
-                "prompt_value": "プロンプト値",
                 "follow_event": "イベントをフォロー",
                 "unfollow_event": "イベントのフォローを解除"
             },

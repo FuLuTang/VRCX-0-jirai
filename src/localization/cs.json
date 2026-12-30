@@ -124,6 +124,7 @@
     "assistant": {
         "title": "Sociální AI",
         "new_chat": "Nový chat",
+        "history_trimmed": "Tento chat je už velmi dlouhý, takže dříve vyhledaná data se už neuchovávají celá. Pro nové téma raději začněte nový chat.",
         "session_group": {
             "pinned": "Připnuté",
             "today": "Dnes",
@@ -1328,6 +1329,7 @@
         "search_open_direct": "Otevřít tento odkaz nebo ID",
         "search_clipboard_detected": "Ve schránce byl rozpoznán odkaz nebo ID. Stisknutím Enter otevřete.",
         "search_joined_groups": "Skupiny, ve kterých jste členem",
+        "search_noted_users": "Hráči s poznámkou",
         "refresh_tooltip": "Obnovit přátele",
         "refresh_available_in_seconds": "Nedávno synchronizováno. Zkuste to znovu za {count} s.",
         "groups": "Skupiny",
@@ -2299,8 +2301,8 @@
                 "action_all_done": "Vše vyřízeno",
                 "action_all_done_description": "Momentálně nic nečeká na vaši odpověď.",
                 "group": {
-                    "from_actor": "Od {name}: {count}",
-                    "from_people": "{name} a další: {count}",
+                    "people": "{name} a další",
+                    "count": "{count}",
                     "expand": "Zobrazit vše",
                     "collapse": "Zobrazit méně"
                 }
@@ -3986,7 +3988,7 @@
                     "database_cleanup": {
                         "auto_cleanup": "Automaticky vyčistit data avatarů starší než",
                         "auto_cleanup_description": "Kontrolováno jednou týdně při spuštění",
-                        "auto_cleanup_off": "Vypnuto",
+                        "auto_cleanup_off": "Navždy",
                         "auto_cleanup_30": "30 dní",
                         "auto_cleanup_90": "90 dní",
                         "auto_cleanup_180": "6 měsíců",
@@ -5091,7 +5093,6 @@
             "loading": {
                 "loading_activity": "Načítání aktivity",
                 "loading_user_profile": "Načítání profilu uživatele",
-                "loading_languages": "Načítání jazyků",
                 "loading": "Načítání"
             },
             "label": {
@@ -5230,8 +5231,22 @@
             },
             "account_standing": {
                 "status": "Stav",
-                "issue_clear_days": "Dní do odstranění",
-                "sanctions": "Sankce",
+                "active_issues_one": "{count} aktivní problém",
+                "active_issues_few": "{count} aktivní problémy",
+                "active_issues_many": "{count} aktivního problému",
+                "active_issues_other": "{count} aktivních problémů",
+                "active_issues_note": "Tyto problémy ovlivňují stav účtu, dokud nebudou odstraněny.",
+                "restriction_one": "Omezení na {count} den - Účet",
+                "restriction_few": "Omezení na {count} dny - Účet",
+                "restriction_many": "Omezení na {count} dne - Účet",
+                "restriction_other": "Omezení na {count} dní - Účet",
+                "permanent_restriction": "Trvalé omezení - Účet",
+                "expired": "Vypršelo",
+                "expires_at": "Vyprší: {date}",
+                "removed_in_days_one": "Ze stavu účtu zmizí za {count} den",
+                "removed_in_days_few": "Ze stavu účtu zmizí za {count} dny",
+                "removed_in_days_many": "Ze stavu účtu zmizí za {count} dne",
+                "removed_in_days_other": "Ze stavu účtu zmizí za {count} dní",
                 "load_failed": "Stav účtu se nepodařilo načíst",
                 "raw_data": "Nezpracovaná data"
             },
@@ -7069,7 +7084,6 @@
         },
         "tools": {
             "label": {
-                "prompt_value": "Hodnota promptu",
                 "follow_event": "Sledovat událost",
                 "unfollow_event": "Přestat sledovat událost"
             },

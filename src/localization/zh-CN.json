@@ -179,6 +179,7 @@
     "assistant": {
         "title": "AI 助手",
         "new_chat": "新建对话",
+        "history_trimmed": "这段对话很长，助手较早查到的数据已不再完整保留。换话题时建议新建对话。",
         "session_group": {
             "pinned": "置顶",
             "today": "今天",
@@ -1385,6 +1386,7 @@
         "search_open_direct": "打开这个链接或 ID",
         "search_clipboard_detected": "检测到剪贴板链接或 ID，按回车打开",
         "search_joined_groups": "我加入的群组",
+        "search_noted_users": "有备注的玩家",
         "refresh_tooltip": "刷新好友列表",
         "refresh_available_in_seconds": "你刚刚才同步过，请 {count} 秒后再试",
         "groups": "群组房间",
@@ -2339,8 +2341,8 @@
                 "action_all_done": "已全部处理",
                 "action_all_done_description": "目前没有需要你处理的通知。",
                 "group": {
-                    "from_actor": "来自 {name} 的 {count} 条",
-                    "from_people": "{name} 等 {count} 条",
+                    "people": "{name} 等",
+                    "count": "{count} 条",
                     "expand": "展开全部",
                     "collapse": "收起"
                 }
@@ -3800,6 +3802,8 @@
                         "notification_filters": "桌面通知筛选器",
                         "desktop_notification_while_afk": "当处于 AFK 状态时显示桌面通知",
                         "notification_sound": "通知音",
+                        "queue_ready_sound_follows_notification_sound": "房间排队就绪提示音跟随通知音",
+                        "queue_ready_sound_follows_notification_sound_description": "关闭后，房间排队就绪的通知总会播放专用提示音。",
                         "friend_icons": "显示好友头像"
                     },
                     "desktop_widget": {
@@ -4120,7 +4124,7 @@
                     "database_cleanup": {
                         "auto_cleanup": "自动清理早于指定时间的模型变动记录",
                         "auto_cleanup_description": "每周启动时检查一次",
-                        "auto_cleanup_off": "关闭",
+                        "auto_cleanup_off": "永久保留",
                         "auto_cleanup_30": "30 天",
                         "auto_cleanup_90": "90 天",
                         "auto_cleanup_180": "6 个月",
@@ -5242,7 +5246,6 @@
             "loading": {
                 "loading_activity": "正在加载活动",
                 "loading_user_profile": "正在加载用户个人资料",
-                "loading_languages": "正在加载语言",
                 "loading": "加载中"
             },
             "label": {
@@ -5384,8 +5387,13 @@
             },
             "account_standing": {
                 "status": "状态",
-                "issue_clear_days": "问题清除剩余天数",
-                "sanctions": "处罚",
+                "active_issues_other": "{count} 个生效中的问题",
+                "active_issues_note": "这些问题在移除前仍会影响你的账号状态。",
+                "restriction_other": "{count} 天限制 - 账号",
+                "permanent_restriction": "永久限制 - 账号",
+                "expired": "已过期",
+                "expires_at": "{date} 到期",
+                "removed_in_days_other": "{count} 天后从账号状态中移除",
                 "load_failed": "无法加载账号状态",
                 "raw_data": "原始数据"
             },
@@ -7354,7 +7362,6 @@
         },
         "tools": {
             "label": {
-                "prompt_value": "提示值",
                 "follow_event": "关注活动",
                 "unfollow_event": "取消关注活动"
             },

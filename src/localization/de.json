@@ -124,6 +124,7 @@
     "assistant": {
         "title": "Social AI",
         "new_chat": "Neuer Chat",
+        "history_trimmed": "Dieser Chat ist sehr lang. Früher abgerufene Daten bleiben daher nicht mehr vollständig erhalten. Starte für ein neues Thema am besten einen neuen Chat.",
         "session_group": {
             "pinned": "Angeheftet",
             "today": "Heute",
@@ -1318,6 +1319,7 @@
         "search_open_direct": "Diesen Link bzw. diese ID öffnen",
         "search_clipboard_detected": "Link oder ID in der Zwischenablage erkannt. Mit Enter öffnen.",
         "search_joined_groups": "Beigetretene Gruppen",
+        "search_noted_users": "Spieler mit Notizen",
         "refresh_tooltip": "Freunde aktualisieren",
         "refresh_available_in_seconds": "Kürzlich synchronisiert. Bitte in {count} Sek. erneut versuchen.",
         "groups": "Gruppen",
@@ -2273,8 +2275,8 @@
                 "action_all_done": "Alles erledigt",
                 "action_all_done_description": "Gerade wartet nichts auf deine Antwort.",
                 "group": {
-                    "from_actor": "{count} von {name}",
-                    "from_people": "{name} und weitere ({count})",
+                    "people": "{name} und weitere",
+                    "count": "{count}",
                     "expand": "Alle anzeigen",
                     "collapse": "Weniger anzeigen"
                 }
@@ -3959,7 +3961,7 @@
                     "database_cleanup": {
                         "auto_cleanup": "Avatar-Daten automatisch bereinigen, älter als",
                         "auto_cleanup_description": "Wird einmal pro Woche beim Start geprüft",
-                        "auto_cleanup_off": "Aus",
+                        "auto_cleanup_off": "Unbegrenzt",
                         "auto_cleanup_30": "30 Tage",
                         "auto_cleanup_90": "90 Tage",
                         "auto_cleanup_180": "6 Monate",
@@ -5052,7 +5054,6 @@
             "loading": {
                 "loading_activity": "Aktivität wird geladen",
                 "loading_user_profile": "Nutzerprofil wird geladen",
-                "loading_languages": "Sprachen werden geladen",
                 "loading": "Wird geladen"
             },
             "label": {
@@ -5191,8 +5192,16 @@
             },
             "account_standing": {
                 "status": "Status",
-                "issue_clear_days": "Tage bis zur Aufhebung",
-                "sanctions": "Sanktionen",
+                "active_issues_one": "{count} aktives Problem",
+                "active_issues_other": "{count} aktive Probleme",
+                "active_issues_note": "Diese Probleme wirken sich auf deinen Kontostatus aus, bis sie entfernt werden.",
+                "restriction_one": "{count}-Tag-Einschränkung - Konto",
+                "restriction_other": "{count}-Tage-Einschränkung - Konto",
+                "permanent_restriction": "Dauerhafte Einschränkung - Konto",
+                "expired": "Abgelaufen",
+                "expires_at": "Läuft ab: {date}",
+                "removed_in_days_one": "Wird in {count} Tag aus dem Kontostatus entfernt",
+                "removed_in_days_other": "Wird in {count} Tagen aus dem Kontostatus entfernt",
                 "load_failed": "Kontostatus konnte nicht geladen werden",
                 "raw_data": "Rohdaten"
             },
@@ -7029,7 +7038,6 @@
         },
         "tools": {
             "label": {
-                "prompt_value": "Prompt-Wert",
                 "follow_event": "Folgen-Ereignis",
                 "unfollow_event": "Entfolgen-Ereignis"
             },

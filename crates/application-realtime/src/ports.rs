@@ -42,6 +42,14 @@ pub trait RealtimeStore: Send + Sync {
         owner: &OwnerId,
         locations: &std::collections::HashMap<String, String>,
     ) -> Result<std::collections::HashMap<String, (String, i64)>>;
+    fn update_feed_world_name(
+        &self,
+        owner: &OwnerId,
+        user_id: &str,
+        created_at: &str,
+        location: &str,
+        world_name: &str,
+    ) -> Result<()>;
     fn game_log_join_count(
         &self,
         owner: &OwnerId,

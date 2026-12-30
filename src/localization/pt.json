@@ -124,6 +124,7 @@
     "assistant": {
         "title": "IA Social",
         "new_chat": "Nova conversa",
+        "history_trimmed": "Esta conversa está muito longa, e os dados que o assistente consultou antes já não são mantidos por completo. Para mudar de assunto, é melhor iniciar uma nova conversa.",
         "session_group": {
             "pinned": "Fixadas",
             "today": "Hoje",
@@ -1318,6 +1319,7 @@
         "search_open_direct": "Abrir este link ou ID",
         "search_clipboard_detected": "Link ou ID detectado na área de transferência. Pressione Enter para abrir.",
         "search_joined_groups": "Grupos Participados",
+        "search_noted_users": "Usuários com Notas",
         "refresh_tooltip": "Atualizar amigos",
         "refresh_available_in_seconds": "Sincronizado recentemente. Tente novamente em {count} s.",
         "groups": "Grupos",
@@ -2273,8 +2275,8 @@
                 "action_all_done": "Tudo em dia",
                 "action_all_done_description": "Nada precisa da sua resposta agora.",
                 "group": {
-                    "from_actor": "{count} de {name}",
-                    "from_people": "{name} e outros ({count})",
+                    "people": "{name} e outros",
+                    "count": "{count}",
                     "expand": "Ver tudo",
                     "collapse": "Ver menos"
                 }
@@ -3959,7 +3961,7 @@
                     "database_cleanup": {
                         "auto_cleanup": "Limpeza Automática de Dados de Avatar com Mais de",
                         "auto_cleanup_description": "Verificado uma vez por semana na inicialização",
-                        "auto_cleanup_off": "Desativado",
+                        "auto_cleanup_off": "Para sempre",
                         "auto_cleanup_30": "30 dias",
                         "auto_cleanup_90": "90 dias",
                         "auto_cleanup_180": "6 meses",
@@ -5052,7 +5054,6 @@
             "loading": {
                 "loading_activity": "Carregando atividade",
                 "loading_user_profile": "Carregando perfil do usuário",
-                "loading_languages": "Carregando idiomas",
                 "loading": "Carregando"
             },
             "label": {
@@ -5191,8 +5192,16 @@
             },
             "account_standing": {
                 "status": "Status",
-                "issue_clear_days": "Dias até a regularização",
-                "sanctions": "Sanções",
+                "active_issues_one": "{count} problema ativo",
+                "active_issues_other": "{count} problemas ativos",
+                "active_issues_note": "Esses problemas afetam a situação da sua conta até serem removidos.",
+                "restriction_one": "Restrição de {count} dia - Conta",
+                "restriction_other": "Restrição de {count} dias - Conta",
+                "permanent_restriction": "Restrição permanente - Conta",
+                "expired": "Expirada",
+                "expires_at": "Expira: {date}",
+                "removed_in_days_one": "Será removido da situação da conta em {count} dia",
+                "removed_in_days_other": "Será removido da situação da conta em {count} dias",
                 "load_failed": "Não foi possível carregar a situação da conta",
                 "raw_data": "Dados brutos"
             },
@@ -7034,7 +7043,6 @@
         },
         "tools": {
             "label": {
-                "prompt_value": "Valor do prompt",
                 "follow_event": "Seguir evento",
                 "unfollow_event": "Deixar de seguir evento"
             },

@@ -124,6 +124,7 @@
     "assistant": {
         "title": "社交 AI",
         "new_chat": "新對話",
+        "history_trimmed": "這段對話很長，助手較早查到的資料已不再完整保留。換話題時建議開新對話。",
         "session_group": {
             "pinned": "釘選",
             "today": "今天",
@@ -1317,6 +1318,7 @@
         "search_open_direct": "開啟這個連結或 ID",
         "search_clipboard_detected": "偵測到剪貼簿連結或 ID，按 Enter 開啟",
         "search_joined_groups": "已加入群組",
+        "search_noted_users": "有備註的用戶",
         "refresh_tooltip": "重新整理好友",
         "refresh_available_in_seconds": "已同步，請 {count} 秒後再試",
         "groups": "群組",
@@ -2270,8 +2272,8 @@
                 "action_all_done": "已全部處理",
                 "action_all_done_description": "目前沒有需要你處理的通知。",
                 "group": {
-                    "from_actor": "來自 {name} 的 {count} 則",
-                    "from_people": "{name} 等 {count} 則",
+                    "people": "{name} 等",
+                    "count": "{count} 則",
                     "expand": "展開全部",
                     "collapse": "收合"
                 }
@@ -3670,6 +3672,8 @@
                         "notification_filters": "桌面通知篩選器",
                         "desktop_notification_while_afk": "在 AFK 時顯示桌面通知",
                         "notification_sound": "通知音",
+                        "queue_ready_sound_follows_notification_sound": "房間排隊就緒提示音跟隨通知音",
+                        "queue_ready_sound_follows_notification_sound_description": "關閉後，房間排隊就緒的通知一律播放專屬提示音。",
                         "friend_icons": "顯示好友頭像"
                     },
                     "desktop_widget": {
@@ -3986,7 +3990,7 @@
                     "database_cleanup": {
                         "auto_cleanup": "自動清除超過指定時間的角色資料",
                         "auto_cleanup_description": "每週啟動時檢查一次",
-                        "auto_cleanup_off": "關閉",
+                        "auto_cleanup_off": "永久保留",
                         "auto_cleanup_30": "30 天",
                         "auto_cleanup_90": "90 天",
                         "auto_cleanup_180": "6 個月",
@@ -5075,7 +5079,6 @@
             "loading": {
                 "loading_activity": "正在載入活動",
                 "loading_user_profile": "正在載入用戶個人資料",
-                "loading_languages": "正在載入語言",
                 "loading": "載入中"
             },
             "label": {
@@ -5214,8 +5217,13 @@
             },
             "account_standing": {
                 "status": "狀態",
-                "issue_clear_days": "問題清除剩餘天數",
-                "sanctions": "處分",
+                "active_issues_other": "{count} 個有效的問題",
+                "active_issues_note": "這些問題在移除前仍會影響你的帳號狀態。",
+                "restriction_other": "{count} 天限制 - 帳號",
+                "permanent_restriction": "永久限制 - 帳號",
+                "expired": "已過期",
+                "expires_at": "{date} 到期",
+                "removed_in_days_other": "{count} 天後從帳號狀態中移除",
                 "load_failed": "無法載入帳號狀態",
                 "raw_data": "原始資料"
             },
@@ -7149,7 +7157,6 @@
         },
         "tools": {
             "label": {
-                "prompt_value": "提示值",
                 "follow_event": "追蹤活動",
                 "unfollow_event": "取消追蹤活動"
             },
